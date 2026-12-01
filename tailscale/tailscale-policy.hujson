@@ -1,6 +1,9 @@
 // Tailnet policy - owner only
 {
-    "tagOwners": {},
+    "tagOwners": {
+        // tag:ci: ephemeral GitHub Actions runner used to push to Attic
+        "tag:ci": ["autogroup:admin"],
+    },
 
     "grants": [
         // Peer relay: tailnet members may use nicol-nas as a Tailscale peer relay
@@ -8,6 +11,13 @@
             "src": ["autogroup:member"],
             "dst": ["100.101.189.91"],
             "app": {"tailscale.com/cap/relay": []},
+        },
+
+        // CI runner may reach ONLY Attic (tcp:8081) on nicol-nas; no ssh rule, no subnet, no other dst for tag:ci
+        {
+            "src": ["tag:ci"],
+            "dst": ["100.101.189.91"],
+            "ip":  ["tcp:8081"],
         },
 
         // The owner's own devices reach everything
