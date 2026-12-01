@@ -1,17 +1,16 @@
 name: Tailscale policy
 
-# Validates the tailnet policy file on PRs and branch pushes, applies it on push to main.
-# Needs repo secrets: TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET (OAuth client with the
-# "Policy File" write scope) and TS_TAILNET (tailnet name or "-" for the default).
+# Applies the tailnet policy file on push to main. The secrets live in the
+# "tailscale-policy" environment, which only the main branch may use:
+# TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET (OAuth client, Policy File write scope only)
+# and TS_TAILNET (tailnet name or "-" for the default).
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - tailscale/tailscale-policy.hujson
       - .github/workflows/tailscale-policy.yml
-  pull_request:
-    paths:
-      - tailscale/tailscale-policy.hujson
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,11 +22,11 @@ concurrency:
 jobs:
   acl:
     runs-on: ubuntu-latest
+    environment: tailscale-policy
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate policy
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+      - name: Test policy
         uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a  # v1.5.2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -37,7 +36,6 @@ jobs:
           action: test
 
       - name: Apply policy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a  # v1.5.2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
