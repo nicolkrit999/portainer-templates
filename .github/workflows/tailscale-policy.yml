@@ -1,0 +1,47 @@
+name: Tailscale policy
+
+# Validates the tailnet policy file on PRs and branch pushes, applies it on push to main.
+# Needs repo secrets: TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET (OAuth client with the
+# "Policy File" write scope) and TS_TAILNET (tailnet name or "-" for the default).
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - tailscale/tailscale-policy.hujson
+      - .github/workflows/tailscale-policy.yml
+  pull_request:
+    paths:
+      - tailscale/tailscale-policy.hujson
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailscale-policy
+  cancel-in-progress: false
+
+jobs:
+  acl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate policy
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        uses: tailscale/gitops-acl-action@v1
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tailnet: ${{ secrets.TS_TAILNET }}
+          policy-file: tailscale/tailscale-policy.hujson
+          action: test
+
+      - name: Apply policy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: tailscale/gitops-acl-action@v1
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tailnet: ${{ secrets.TS_TAILNET }}
+          policy-file: tailscale/tailscale-policy.hujson
+          action: apply
