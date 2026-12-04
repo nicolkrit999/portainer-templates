@@ -26,6 +26,13 @@
             "dst": ["*"],
             "ip":  ["*"],
         },
+
+        // Taildrive: the owner's devices may read/write all shares. The "ip" grant above does not cover app capabilities.
+        {
+            "src": ["autogroup:admin"],
+            "dst": ["*"],
+            "app": {"tailscale.com/cap/drive": [{"shares": ["*"], "access": "rw"}]},
+        },
     ],
 
     // Tailscale SSH: members may SSH into their own devices (check mode). Unchanged.
@@ -40,6 +47,8 @@
 
     "nodeAttrs": [
         // Funnel: no entry on purpose. Without a nodeAttr granting "funnel", nobody can use it.
+        // Taildrive: needed on the client (iOS Files picker) to browse shares; access only, no drive:share.
+        {"target": ["autogroup:member"], "attr": ["drive:access"]},
         // Mullvad exit-node usage.
         {"target": ["100.83.39.18"], "attr": ["mullvad"]},
         {"target": ["100.68.73.30"], "attr": ["mullvad"]},
