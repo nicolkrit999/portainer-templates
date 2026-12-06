@@ -1,6 +1,6 @@
 services:
   actual_server:
-    image: actualbudget/actual-server:26.11.0
+    image: actualbudget/actual-server:26.12.0
     container_name: ActualBudget
     restart: always
     environment:
@@ -36,7 +36,7 @@ services:
       traefik.docker.network: "traefik-proxy"
 
   actual_api_krit:
-    image: jhonderson/actual-http-api:26.11.0
+    image: jhonderson/actual-http-api:26.12.0
     container_name: ActualAPI-krit
     restart: always
     depends_on:
@@ -51,7 +51,11 @@ services:
       NODE_OPTIONS: "--max-old-space-size=4096"
       ACTUAL_DATA_DIR: "/data"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5007/v1/actualhttpapiversion || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q -O /dev/null http://127.0.0.1:5007/v1/actualhttpapiversion || exit 1",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
