@@ -119,9 +119,13 @@ and adding the watcher closed it.
 
 **The watcher is the structural fix.** `tailscale-admin-watcher` (official
 `docker:27-cli` image, read-write `docker.sock`, a read-only mount of this stack's own
-compose file from Portainer's checkout) runs `docker events` filtered to
-`tailscale-admin` starts, waits `${WATCHER_RESTART_WAIT_TIME}` seconds, then
-`docker compose up -d --force-recreate traefik-tailnet-forwarder`. Two third-party
+compose file from Portainer's checkout) polls every 30s and compares the
+forwarder's pinned `container:<id>` with `tailscale-admin`'s live ID (also catches a
+forwarder stuck in `created`); on a mismatch it waits `${WATCHER_RESTART_WAIT_TIME}`
+seconds, then `docker compose up -d --force-recreate traefik-tailnet-forwarder`. It
+replaced a `docker events` start-trigger that missed the start event when the watcher
+and `tailscale-admin` were recreated together (outage 2026-12-14: forwarder stuck in
+`created`, `No such container` on start). Two third-party
 watcher images were evaluated and rejected (one needs Unraid host paths, the other has no
 verifiable source and would hold `docker.sock`). Keep the forwarder's literal
 `container:tailscale-admin` form (not Compose's `service:` sugar) as long as

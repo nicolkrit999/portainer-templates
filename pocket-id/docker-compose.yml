@@ -3,7 +3,7 @@ services:
     container_name: pocket-id
     image: ghcr.io/pocket-id/pocket-id:v2.19.2
     cpu_shares: 4096
-    restart: unless-stopped
+    restart: always
 
     environment:
       APP_URL: ${APP_URL}

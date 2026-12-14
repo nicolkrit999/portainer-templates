@@ -63,7 +63,7 @@ services:
     image: registry.k8s.io/build-image/distroless-iptables:v0.11.2@sha256:5517fe2d12edec9f133a1ba58e5dd700f9adf5d0ccd7d50e67c7609509e4e53f
     container_name: traefik-public-net
     user: root
-    restart: unless-stopped
+    restart: always
     stdin_open: true
     read_only: true
     tmpfs:
@@ -140,7 +140,7 @@ services:
   traefik-public:
     image: traefik:v3.7.17
     container_name: traefik-public
-    restart: unless-stopped
+    restart: always
     cpu_shares: 2048
     cpus: 2.0
     mem_limit: 512m

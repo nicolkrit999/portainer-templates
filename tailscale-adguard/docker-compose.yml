@@ -120,7 +120,7 @@ services:
     # own weight independent of tailscale-adguard's.
     cpu_shares: 4096
     oom_score_adj: -800
-    restart: unless-stopped
+    restart: always
     healthcheck:
       # dnsdist's own console/control-socket command, not a custom nc -z
       # check - queries the running instance directly via the console

@@ -265,7 +265,7 @@ services:
     # `docker compose` recreate of the forwarder).
     image: docker:27-cli
     container_name: tailscale-admin-watcher
-    restart: unless-stopped
+    restart: always
     environment:
       # Seconds to wait after tailscale-admin reports a `start` event before
       # force-recreating traefik-tailnet-forwarder - gives the new Tailscale
@@ -320,32 +320,19 @@ services:
       # watcher container ever fails to start with a "no such file" error
       # on this path, check whether that layout has changed.
       - ${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID}/tailscale-admin_traefik-tailnet-forwarder/docker-compose.yml:/stack/docker-compose.yml:ro
-    # Infinite reactive loop, not a one-shot check: `docker events` streams
-    # and blocks by design, so piping it into `while read` means this loop
-    # reacts to EVERY future tailscale-admin restart for the life of the
-    # container, not just the first one. Filtered to `event=start` +
-    # `container=tailscale-admin` server-side (via --filter) so the loop
-    # only wakes up for the exact event it cares about, rather than parsing
-    # every Docker event on the host.
-    #
-    # SECURITY-AUDIT FIX (2026-09-08), escaping: every `$name`/`${name}`
-    # below that must be resolved by THIS CONTAINER's shell at runtime
-    # (the `$line` loop variable, and both uses of
-    # `$WATCHER_RESTART_WAIT_TIME`) is written as `$$name`/`$${name}` -
-    # Compose's own variable-interpolation pass matches bare `$VAR` just as
-    # much as `${VAR}` and runs BEFORE this container ever starts, so an
-    # unescaped `$line` (a value Compose has never heard of) was silently
-    # replaced with an empty string at deploy time, permanently breaking
-    # the log line's content - confirmed by security audit, not
-    # theoretical. `$$` is Compose's documented escape for "leave this
-    # literal `$` alone, a shell at runtime should resolve it instead."
+    # Level-triggered, not event-triggered: every 30s it compares the
+    # forwarder's pinned `container:<id>` with the live tailscale-admin ID and
+    # force-recreates the forwarder on a mismatch or if it never left
+    # `created`. A `docker events` start-trigger missed the start that happened
+    # while this watcher was itself being recreated (2026-12-14 outage).
+    # Every shell `$` is written `$$` so Compose does not interpolate it.
     command:
       - "sh"
       - "-c"
-      - "echo \"[tailscale-admin-watcher] watching for tailscale-admin restarts...\"; printenv > /tmp/stack.env; docker events --filter 'event=start' --filter 'container=tailscale-admin' --format '{{.Time}} {{.Status}} {{.Actor.Attributes.name}}' | while read -r line; do echo \"[tailscale-admin-watcher] detected: $$line\"; echo \"[tailscale-admin-watcher] waiting $${WATCHER_RESTART_WAIT_TIME}s for tailscale-admin to establish its tailnet connection...\"; sleep \"$$WATCHER_RESTART_WAIT_TIME\"; echo \"[tailscale-admin-watcher] force-recreating traefik-tailnet-forwarder...\"; docker compose --env-file /tmp/stack.env -f /stack/docker-compose.yml -p tailscale-admin_traefik-tailnet-forwarder up -d --force-recreate traefik-tailnet-forwarder; echo \"[tailscale-admin-watcher] done, resuming watch\"; done"
+      - "echo \"[tailscale-admin-watcher] watching tailscale-admin and traefik-tailnet-forwarder...\"; printenv > /tmp/stack.env; while true; do ts=$$(docker inspect -f '{{.Id}}' tailscale-admin 2>/dev/null); nm=$$(docker inspect -f '{{.HostConfig.NetworkMode}}' traefik-tailnet-forwarder 2>/dev/null); st=$$(docker inspect -f '{{.State.Status}}' traefik-tailnet-forwarder 2>/dev/null); if [ -n \"$$ts\" ] && { [ \"$$nm\" != \"container:$$ts\" ] || [ \"$$st\" = created ]; }; then echo \"[tailscale-admin-watcher] forwarder stale or not started (network=$$nm state=$$st); waiting $${WATCHER_RESTART_WAIT_TIME}s...\"; sleep \"$$WATCHER_RESTART_WAIT_TIME\"; docker compose --env-file /tmp/stack.env -f /stack/docker-compose.yml -p tailscale-admin_traefik-tailnet-forwarder up -d --force-recreate traefik-tailnet-forwarder; echo \"[tailscale-admin-watcher] recreate finished (exit $$?)\"; fi; sleep 30; done"
     # No healthcheck: a background docker-events watcher loop has no
     # meaningful endpoint/command to probe beyond "is the process alive",
-    # which restart:unless-stopped + `docker ps` already cover - a forced
+    # which restart: always + `docker ps` already cover - a forced
     # healthcheck here would add ceremony without real actionable signal.
     logging:
       options:
