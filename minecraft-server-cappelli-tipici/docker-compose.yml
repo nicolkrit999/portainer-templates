@@ -1,8 +1,28 @@
 services:
+  minecraft-init-cappelli-tipici:
+    image: alpine:3.24
+    container_name: minecraft-init-cappelli-tipici
+    user: root
+    restart: "no"
+    # One-shot: creates the host directories and hands them to the container user.
+    # Needs no network, so it stays off the backend network.
+    network_mode: none
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici:/fix/config"
+      - "${VOLUME_DATA}/minecraft-server-cappelli-tipici:/fix/data"
+    command: "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && echo done"
+    labels:
+      dev.quenary.tugtainer.auto_check: "false"
+      dev.quenary.tugtainer.auto_update: "false"
+      dev.quenary.tugtainer.protected: "true"
+
   minecraft-cappelli-tipici:
     image: itzg/minecraft-server:2026.12.0-java25
     container_name: minecraft-cappelli-tipici
     restart: unless-stopped
+    depends_on:
+      minecraft-init-cappelli-tipici:
+        condition: service_completed_successfully
     environment:
       EULA: "true"
       TYPE: "PAPER"
@@ -44,6 +64,8 @@ services:
     container_name: mc-backup-cappelli-tipici
     restart: unless-stopped
     depends_on:
+      minecraft-init-cappelli-tipici:
+        condition: service_completed_successfully
       minecraft-cappelli-tipici:
         condition: service_healthy
     environment:
@@ -76,6 +98,9 @@ services:
     image: ghcr.io/mcxboxbroadcast/standalone:latest
     container_name: mcxboxbroadcast-cappelli-tipici
     restart: unless-stopped
+    depends_on:
+      minecraft-init-cappelli-tipici:
+        condition: service_completed_successfully
     stdin_open: true
     tty: true
     environment:
