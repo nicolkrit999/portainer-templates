@@ -55,6 +55,7 @@ services:
       # Override Geyser's config.yml so it needs no manual edit after recreating the stack.
       GEYSER_BEDROCK_PORT: "52714"
       GEYSER_JAVA_AUTH_TYPE: "floodgate"
+      GEYSER_GAMEPLAY_XBOX_ACHIEVEMENTS_ENABLED: "true"
     ports:
       - "52713:25565"
       - "52714:52714/udp"
