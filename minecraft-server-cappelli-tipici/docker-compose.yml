@@ -99,7 +99,6 @@ services:
     # First start: follow the device-code login in the logs with a dedicated ALT Microsoft account.
     image: ghcr.io/mcxboxbroadcast/standalone:latest
     container_name: mcxboxbroadcast-cappelli-tipici
-    user: "${PUID}:${PGID}"
     restart: unless-stopped
     depends_on:
       minecraft-init-cappelli-tipici:
