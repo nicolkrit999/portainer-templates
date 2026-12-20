@@ -155,7 +155,7 @@ compose lint time.
 
 | Service | Host port | Notes |
 |---|---|---|
-| `minecraft-server-cappelli-tipici` | 52713 -> 25565/tcp (Java), 52714/udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
+| `minecraft-server-cappelli-tipici` | 52713 -> 25565/tcp (Java), 52714/tcp+udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
 | `gitea` | 2222 -> 22 | Git over SSH, private only (see above) |
 | `apprise-api` | 8010 | |
 | `attic` | 8081 | no clean URL; LAN-only by design |

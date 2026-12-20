@@ -46,9 +46,13 @@ services:
       UID: "${PUID}"
       GID: "${PGID}"
       TZ: "${TZ}"
+      # Override Geyser's config.yml so it needs no manual edit after recreating the stack.
+      GEYSER_BEDROCK_PORT: "52714"
+      GEYSER_JAVA_AUTH_TYPE: "floodgate"
     ports:
       - "52713:25565"
       - "52714:52714/udp"
+      - "52714:52714/tcp"
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data:/data"
     networks:
