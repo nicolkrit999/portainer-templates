@@ -96,13 +96,10 @@ services:
         max-file: "3"
 
   mcxboxbroadcast-cappelli-tipici:
-    # First start: follow the device-code login printed in the logs
-    # (docker logs mcxboxbroadcast-cappelli-tipici) with a dedicated ALT Microsoft account,
-    # never a main account. Afterwards set the remote address and port in
-    # ${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/mcxboxbroadcast/config.yml to mc.<domain> and
-    # 52714 by hand, then restart the container.
+    # First start: follow the device-code login in the logs with a dedicated ALT Microsoft account.
     image: ghcr.io/mcxboxbroadcast/standalone:latest
     container_name: mcxboxbroadcast-cappelli-tipici
+    user: "${PUID}:${PGID}"
     restart: unless-stopped
     depends_on:
       minecraft-init-cappelli-tipici:
@@ -111,6 +108,7 @@ services:
     tty: true
     environment:
       TZ: "${TZ}"
+      JAVA_TOOL_OPTIONS: "-Dmcxboxbroadcast.remote.address=${MC_PUBLIC_HOST} -Dmcxboxbroadcast.remote.port=52714"
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/mcxboxbroadcast:/opt/app/config"
     networks:
