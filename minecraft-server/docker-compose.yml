@@ -1,0 +1,99 @@
+services:
+  minecraft:
+    image: itzg/minecraft-server:2026.12.0-java25
+    container_name: minecraft
+    restart: unless-stopped
+    environment:
+      EULA: "true"
+      TYPE: "PAPER"
+      VERSION: "26.3"
+      PAPER_BUILD: "277"
+      ONLINE_MODE: "true"
+      WHITELIST: "${MC_WHITELIST}"
+      ENFORCE_WHITELIST: "true"
+      MAX_PLAYERS: "10"
+      PVP: "false"
+      VIEW_DISTANCE: "10"
+      SIMULATION_DISTANCE: "6"
+      MEMORY: "7G"
+      USE_AIKAR_FLAGS: "true"
+      PAUSE_WHEN_EMPTY_SECONDS: "300"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      MODRINTH_PROJECTS: "viaversion,geyser,coreprotect,griefprevention,pvpcontrol"
+      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot"
+      UID: "${PUID}"
+      GID: "${PGID}"
+      TZ: "${TZ}"
+    ports:
+      - "52713:25565"
+      - "52714:52714/udp"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft/data:/data"
+    networks:
+      - minecraft_backend_network
+    cpu_shares: 2048
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mc-backup:
+    image: itzg/mc-backup:2026.12.3
+    container_name: mc-backup
+    restart: unless-stopped
+    depends_on:
+      minecraft:
+        condition: service_healthy
+    environment:
+      SRC_DIR: "/data"
+      DEST_DIR: "/backups"
+      BACKUP_NAME: "world"
+      RCON_HOST: "minecraft"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      CRON_SCHEDULE: "0 4 * * *"
+      PRUNE_BACKUPS_COUNT: "14"
+      PRUNE_BACKUPS_DAYS: "14"
+      TZ: "${TZ}"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft/data:/data:ro"
+      - "${VOLUME_DATA}/minecraft/backups:/backups"
+    networks:
+      - minecraft_backend_network
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mcxboxbroadcast:
+    # First start: follow the device-code login printed in the logs
+    # (docker logs mcxboxbroadcast) with a dedicated ALT Microsoft account,
+    # never a main account. Afterwards set the remote address and port in
+    # ${VOLUME_CONFIG}/minecraft/mcxboxbroadcast/config.yml to mc.<domain> and
+    # 52714 by hand, then restart the container.
+    image: ghcr.io/mcxboxbroadcast/standalone:latest
+    container_name: mcxboxbroadcast
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      TZ: "${TZ}"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft/mcxboxbroadcast:/opt/app/config"
+    networks:
+      - minecraft_backend_network
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  minecraft_backend_network:
+    name: minecraft-backend
+    ipam:
+      config:
+        - subnet: "${MINECRAFT_BACKEND_SUBNET:-172.16.110.0/28}"
+          gateway: "${MINECRAFT_BACKEND_GATEWAY:-172.16.110.1}"
+          ip_range: "${MINECRAFT_BACKEND_IP_RANGE:-172.16.110.8/29}"
