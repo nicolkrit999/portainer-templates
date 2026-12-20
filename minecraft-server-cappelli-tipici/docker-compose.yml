@@ -10,7 +10,8 @@ services:
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici:/fix/config"
       - "${VOLUME_DATA}/minecraft-server-cappelli-tipici:/fix/data"
-    command: "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && echo done"
+    # The broadcaster image runs as fixed uid/gid 1001, so the literal here is intentional.
+    command: "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/data/backups && chown 1001:1001 /fix/config/mcxboxbroadcast && echo done"
     labels:
       dev.quenary.tugtainer.auto_check: "false"
       dev.quenary.tugtainer.auto_update: "false"
