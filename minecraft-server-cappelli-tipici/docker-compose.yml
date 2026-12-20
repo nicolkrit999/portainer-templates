@@ -31,6 +31,7 @@ services:
       ONLINE_MODE: "true"
       WHITELIST: "${MC_WHITELIST}"
       ENFORCE_WHITELIST: "true"
+      OPS: "${MC_OPS}"
       MAX_PLAYERS: "10"
       PVP: "false"
       VIEW_DISTANCE: "10"
