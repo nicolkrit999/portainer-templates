@@ -44,7 +44,7 @@ services:
       ENABLE_RCON: "true"
       RCON_PASSWORD: "${RCON_PASSWORD}"
       # Geyser only publishes beta builds on Modrinth, so it needs the :beta release type.
-      MODRINTH_PROJECTS: "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol"
+      MODRINTH_PROJECTS: "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol,luckperms"
       PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot"
       UID: "${PUID}"
       GID: "${PGID}"
