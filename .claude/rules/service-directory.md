@@ -90,7 +90,7 @@ still follow the two-router rule).
 | `linkwarden` | `linkwarden` | private, tailnet | yes | yes |  |
 | `macvlan-host-shim` | - | none | - | yes | host-networked helper, no router |
 | `mealie` | `ricette` | private, tailnet | yes | yes |  |
-| `minecraft-server` | `mc` (DNS-only, set by hand) | none | public via UniFi port forward | no | raw TCP/UDP, no Traefik; host ports below |
+| `minecraft-server-cappelli-tipici` | `mc` (DNS-only, set by hand) | none | public via UniFi port forward | no | raw TCP/UDP, no Traefik; host ports below |
 | `mini-qr` | `miniqr` | private, tailnet | - | yes |  |
 | `moocup` | `moocup` | private, tailnet | - | no |  |
 | `n8n` | `n8n` | private, tailnet | - | yes |  |
@@ -155,7 +155,7 @@ compose lint time.
 
 | Service | Host port | Notes |
 |---|---|---|
-| `minecraft-server` | 52713 -> 25565/tcp (Java), 52714/udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
+| `minecraft-server-cappelli-tipici` | 52713 -> 25565/tcp (Java), 52714/udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
 | `gitea` | 2222 -> 22 | Git over SSH, private only (see above) |
 | `apprise-api` | 8010 | |
 | `attic` | 8081 | no clean URL; LAN-only by design |

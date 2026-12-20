@@ -1,7 +1,7 @@
 services:
-  minecraft:
+  minecraft-cappelli-tipici:
     image: itzg/minecraft-server:2026.12.0-java25
-    container_name: minecraft
+    container_name: minecraft-cappelli-tipici
     restart: unless-stopped
     environment:
       EULA: "true"
@@ -30,60 +30,60 @@ services:
       - "52713:25565"
       - "52714:52714/udp"
     volumes:
-      - "${VOLUME_CONFIG}/minecraft/data:/data"
+      - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data:/data"
     networks:
-      - minecraft_backend_network
+      - minecraft_cappelli_tipici_backend_network
     cpu_shares: 2048
     logging:
       options:
         max-size: "10m"
         max-file: "3"
 
-  mc-backup:
+  mc-backup-cappelli-tipici:
     image: itzg/mc-backup:2026.12.3
-    container_name: mc-backup
+    container_name: mc-backup-cappelli-tipici
     restart: unless-stopped
     depends_on:
-      minecraft:
+      minecraft-cappelli-tipici:
         condition: service_healthy
     environment:
       SRC_DIR: "/data"
       DEST_DIR: "/backups"
       BACKUP_NAME: "world"
-      RCON_HOST: "minecraft"
+      RCON_HOST: "minecraft-cappelli-tipici"
       RCON_PASSWORD: "${RCON_PASSWORD}"
       CRON_SCHEDULE: "0 4 * * *"
       PRUNE_BACKUPS_COUNT: "14"
       PRUNE_BACKUPS_DAYS: "14"
       TZ: "${TZ}"
     volumes:
-      - "${VOLUME_CONFIG}/minecraft/data:/data:ro"
-      - "${VOLUME_DATA}/minecraft/backups:/backups"
+      - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data:/data:ro"
+      - "${VOLUME_DATA}/minecraft-server-cappelli-tipici/backups:/backups"
     networks:
-      - minecraft_backend_network
+      - minecraft_cappelli_tipici_backend_network
     cpu_shares: 512
     logging:
       options:
         max-size: "10m"
         max-file: "3"
 
-  mcxboxbroadcast:
+  mcxboxbroadcast-cappelli-tipici:
     # First start: follow the device-code login printed in the logs
-    # (docker logs mcxboxbroadcast) with a dedicated ALT Microsoft account,
+    # (docker logs mcxboxbroadcast-cappelli-tipici) with a dedicated ALT Microsoft account,
     # never a main account. Afterwards set the remote address and port in
-    # ${VOLUME_CONFIG}/minecraft/mcxboxbroadcast/config.yml to mc.<domain> and
+    # ${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/mcxboxbroadcast/config.yml to mc.<domain> and
     # 52714 by hand, then restart the container.
     image: ghcr.io/mcxboxbroadcast/standalone:latest
-    container_name: mcxboxbroadcast
+    container_name: mcxboxbroadcast-cappelli-tipici
     restart: unless-stopped
     stdin_open: true
     tty: true
     environment:
       TZ: "${TZ}"
     volumes:
-      - "${VOLUME_CONFIG}/minecraft/mcxboxbroadcast:/opt/app/config"
+      - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/mcxboxbroadcast:/opt/app/config"
     networks:
-      - minecraft_backend_network
+      - minecraft_cappelli_tipici_backend_network
     cpu_shares: 512
     logging:
       options:
@@ -91,8 +91,8 @@ services:
         max-file: "3"
 
 networks:
-  minecraft_backend_network:
-    name: minecraft-backend
+  minecraft_cappelli_tipici_backend_network:
+    name: minecraft-cappelli-tipici-backend
     ipam:
       config:
         - subnet: "${MINECRAFT_BACKEND_SUBNET:-172.16.110.0/28}"
