@@ -49,7 +49,8 @@ services:
       # Geyser only publishes beta builds on Modrinth, so it needs the :beta release type.
       # packetevents is a required library of worldeditdisplay; itzg does not download plugin dependencies automatically.
       MODRINTH_PROJECTS: "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol,luckperms,fastasyncworldedit,fastasyncvoxelsniper,worldeditdisplay,packetevents"
-      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot,https://cdn.modrinth.com/data/tRxrU8hZ/versions/x2Wx6KYz/TrashGeyserDoctor-Free-1.0.1-Modrinth.jar"
+      # GPFlags is pinned by direct URL because Modrinth has no 26.3 listing (the project only lists 26.1.x); unverified on 26.3.
+      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot,https://cdn.modrinth.com/data/tRxrU8hZ/versions/x2Wx6KYz/TrashGeyserDoctor-Free-1.0.1-Modrinth.jar,https://cdn.modrinth.com/data/Z0NVSlL6/versions/hHM3enA7/GPFlags-5.13.9.jar"
       UID: "${PUID}"
       GID: "${PGID}"
       TZ: "${TZ}"
