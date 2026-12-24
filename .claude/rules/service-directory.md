@@ -28,9 +28,9 @@ needed (both resolvers are wildcards).
 ## Service table
 
 "Routers" is what the stack's own compose file declares. "Public" means the hostname is
-also routed by `traefik-public`. 95 compose files: 79 declare Traefik routers (85
-hostnames), 16 have none. 75 are deployed: 74 Portainer stacks plus `portainer`, which
-runs as a standalone container; 20 are in the repo only (not deployed, their routers
+also routed by `traefik-public`. 95 compose files: 80 declare Traefik routers (86
+hostnames), 15 have none. 76 are deployed: 75 Portainer stacks plus `portainer`, which
+runs as a standalone container; 19 are in the repo only (not deployed, their routers
 still follow the two-router rule).
 
 | Service (directory) | Hostname(s) | Routers | Public | Deployed | Notes |
@@ -90,7 +90,7 @@ still follow the two-router rule).
 | `linkwarden` | `linkwarden` | private, tailnet | yes | yes |  |
 | `macvlan-host-shim` | - | none | - | yes | host-networked helper, no router |
 | `mealie` | `ricette` | private, tailnet | yes | yes |  |
-| `minecraft-server-cappelli-tipici` | `mc` (DNS-only, set by hand) | none | public via UniFi port forward | no | raw TCP/UDP, no Traefik; host ports below |
+| `minecraft-server-cappelli-tipici` | `mc-cappelli` (DNS-only, set by hand) | private, tailnet (admin page) | game ports via UniFi port forward | yes | the game is raw TCP/UDP without Traefik (host ports below); HTTPS on the same name is the admin players page, never public |
 | `mini-qr` | `miniqr` | private, tailnet | - | yes |  |
 | `moocup` | `moocup` | private, tailnet | - | no |  |
 | `n8n` | `n8n` | private, tailnet | - | yes |  |

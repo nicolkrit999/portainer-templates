@@ -125,7 +125,63 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  mc-players-cappelli-tipici:
+    image: python:3.13-slim
+    container_name: mc-players-cappelli-tipici
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    read_only: true
+    # Python as PID 1 ignores SIGTERM without an init process.
+    init: true
+    command: ["python", "-B", "/app/app.py"]
+    environment:
+      TZ: "${TZ}"
+      MC_WL_KRIT_NICOL: "${MC_WL_KRIT_NICOL}"
+      MC_WL_MATTEO_TODISCO: "${MC_WL_MATTEO_TODISCO}"
+      MC_WL_MASSIMO_TODISCO: "${MC_WL_MASSIMO_TODISCO}"
+      MC_WL_JOHN_KATER: "${MC_WL_JOHN_KATER}"
+      MC_WL_ANNA_PUCCI: "${MC_WL_ANNA_PUCCI}"
+    volumes:
+      - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-cappelli-tipici/players-page:/app:ro"
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data/world/players/data"
+        target: /players
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - minecraft_cappelli_tipici_backend_network
+      - traefik_proxy_network
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=10)"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 10s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.mc-cappelli-private.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-cappelli-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
+      traefik.http.routers.mc-cappelli-private.tls: "true"
+      traefik.http.routers.mc-cappelli-private.service: "mc-cappelli"
+      traefik.http.routers.mc-cappelli-private.middlewares: "hsts-headers@docker"
+      traefik.http.routers.mc-cappelli-tailnet.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-cappelli-tailnet.entrypoints: "${TRAEFIK_ENTRYPOINT_7}"
+      traefik.http.routers.mc-cappelli-tailnet.tls: "true"
+      traefik.http.routers.mc-cappelli-tailnet.service: "mc-cappelli"
+      traefik.http.routers.mc-cappelli-tailnet.middlewares: "hsts-headers@docker,tailnet-admin-only@docker"
+      traefik.http.services.mc-cappelli.loadbalancer.server.port: "8080"
+      traefik.docker.network: "traefik-proxy"
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
+  traefik_proxy_network:
+    name: traefik-proxy
+    external: true
   minecraft_cappelli_tipici_backend_network:
     name: minecraft-cappelli-tipici-backend
     ipam:
