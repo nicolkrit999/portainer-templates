@@ -11,7 +11,7 @@ services:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici:/fix/config"
       - "${VOLUME_DATA}/minecraft-server-cappelli-tipici:/fix/data"
     # The broadcaster image runs as fixed uid/gid 1001, so the literal here is intentional. On this NAS the chown clears the dir mode, so the chmod is intentional.
-    command: ["sh", "-c", "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/data/backups && chown 1001:1001 /fix/config/mcxboxbroadcast && chmod 0770 /fix/config/mcxboxbroadcast && echo done"]
+    command: ["sh", "-c", "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/config/players-page-data /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/data/backups && chown ${PUID}:${PGID} /fix/config/players-page-data && chmod 0770 /fix/config/players-page-data && chown 1001:1001 /fix/config/mcxboxbroadcast && chmod 0770 /fix/config/mcxboxbroadcast && echo done"]
     labels:
       dev.quenary.tugtainer.auto_check: "false"
       dev.quenary.tugtainer.auto_update: "false"
@@ -129,6 +129,9 @@ services:
     image: python:3.13-slim
     container_name: mc-players-cappelli-tipici
     restart: unless-stopped
+    depends_on:
+      minecraft-init-cappelli-tipici:
+        condition: service_completed_successfully
     user: "${PUID}:${PGID}"
     read_only: true
     # Python as PID 1 ignores SIGTERM without an init process.
@@ -141,6 +144,9 @@ services:
       MC_WL_MASSIMO_TODISCO: "${MC_WL_MASSIMO_TODISCO}"
       MC_WL_JOHN_KATER: "${MC_WL_JOHN_KATER}"
       MC_WL_ANNA_PUCCI: "${MC_WL_ANNA_PUCCI}"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      MC_PUBLIC_HOST: "${MC_PUBLIC_HOST}"
+      MC_CONSOLE_FRIEND: "${MC_CONSOLE_FRIEND}"
     volumes:
       - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-cappelli-tipici/players-page:/app:ro"
       - type: bind
@@ -149,16 +155,41 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data/world/players/stats"
+        target: /stats
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data/logs"
+        target: /logs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${VOLUME_DATA}/minecraft-server-cappelli-tipici/backups"
+        target: /backups
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/players-page-data"
+        target: /history
+        bind:
+          create_host_path: false
     networks:
       - minecraft_cappelli_tipici_backend_network
       - traefik_proxy_network
     healthcheck:
-      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=10)"]
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=10)"]
       interval: 60s
       timeout: 15s
       retries: 3
       start_period: 10s
     labels:
+      # Bump when app.py changes so a redeploy recreates the container.
+      app.revision: "2"
       traefik.enable: "true"
       traefik.http.routers.mc-cappelli-private.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
       traefik.http.routers.mc-cappelli-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
