@@ -190,7 +190,7 @@ services:
       start_period: 10s
     labels:
       # Bump when app.py changes so a redeploy recreates the container.
-      app.revision: "2"
+      app.revision: "3"
       traefik.enable: "true"
       traefik.http.routers.mc-cappelli-private.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
       traefik.http.routers.mc-cappelli-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"

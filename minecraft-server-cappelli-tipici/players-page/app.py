@@ -130,9 +130,10 @@ def plain(text):
 
 
 def performance():
-    tps = re.search(r":\s*\*?([\d.]+)", plain(RCON.command("tps")))
-    mspt = re.search(r"([\d.]+)/[\d.]+/[\d.]+", plain(RCON.command("mspt")))
-    return (tps.group(1) if tps else None), (mspt.group(1) if mspt else None)
+    """(tick rates over 1, 5 and 15 min, [(avg, min, max) ms per tick over 5 s, 10 s and 1 min])."""
+    rates = re.findall(r"\*?([\d.]+)", plain(RCON.command("tps")).split(":", 1)[-1])
+    times = re.findall(r"([\d.]+)/([\d.]+)/([\d.]+)", plain(RCON.command("mspt")))
+    return rates[:3], times[:3]
 
 
 VERSIONS = {}
@@ -413,23 +414,54 @@ def player_card(player):
             f"{body}<h3>Sessions (90 days)</h3>{session_table(player)}</details>")
 
 
+def rated(value, good, medium):
+    """Colour a number. good and medium are tests for those two bands; anything else is bad."""
+    number = float(value)
+    level = "ok" if good(number) else "mid" if medium(number) else "bad"
+    return f"<span class={level}>{esc(value)}</span>"
+
+
+def bands(good, medium, bad):
+    return (f"<p class=bands><span class=ok>Good: {good}</span> · <span class=mid>Medium: {medium}</span>"
+            f" · <span class=bad>Bad: {bad}</span></p>")
+
+
+def performance_section(online_count):
+    rates, times = performance()
+    if not rates and not times:
+        return "<p class=muted>Performance figures are not available right now.</p>"
+    idle = "" if online_count else (
+        "<p class=muted>Nobody is online. After 5 minutes the server pauses, so these figures "
+        "describe an idle server, not how it copes with players.</p>")
+    rate_cells = "".join(
+        f"<td>{rated(r, lambda n: n >= 19.5, lambda n: n >= 17)}" for r in rates)
+    cost = lambda v: rated(v, lambda n: n <= 35, lambda n: n <= 50)
+    time_rows = "".join(
+        f"<tr><td>{window}<td>{cost(avg)}<td>{cost(low)}<td>{cost(high)}"
+        for window, (avg, low, high) in zip(("5 seconds", "10 seconds", "1 minute"), times))
+    return (
+        f"{idle}<h3>Ticks per second (TPS)</h3>"
+        "<p class=muted>The game advances in steps called ticks, 20 per second at full speed. Below 20 "
+        "the whole world runs in slow motion: mobs, redstone, crops.</p>"
+        f"<table><tr><th>Last 1 min<th>Last 5 min<th>Last 15 min<tr>{rate_cells}</table>"
+        + bands("19.5 to 20", "17 to 19.5", "below 17")
+        + "<h3>Milliseconds per tick (MSPT)</h3>"
+        "<p class=muted>How long the server needs to compute one tick. It has 50 ms per tick, so this "
+        "shows the spare room left before TPS drops. Look at the average first; a single high "
+        "maximum is a brief stutter.</p>"
+        f"<table><tr><th>Over the last<th>Average<th>Fastest<th>Slowest{time_rows}</table>"
+        + bands("up to 35 ms", "35 to 50 ms", "above 50 ms")
+    )
+
+
 def server_section(status, online_count):
     if not status:
         return "<p class=bad>The server is not answering, so nobody can be shown as online.</p>"
-    tps, mspt = performance()
-    if tps is None:
-        speed = "<span class=muted>not available</span>"
-    elif not online_count:
-        speed = "<span class=muted>server is empty (it pauses after 5 minutes)</span>"
-    else:
-        level = "ok" if float(tps) >= 18 else "bad"
-        speed = f"<span class={level}>{esc(tps)} ticks/s (20 is normal)</span>, {esc(mspt or '?')} ms per tick"
     return facts([
         ("Status", "<span class=ok>running</span>"),
         ("Version", esc(status["version"])),
         ("Players", f"{online_count} of {esc(status['max'])}"),
-        ("Performance", speed),
-    ])
+    ]) + performance_section(online_count)
 
 
 def backup_section():
@@ -473,8 +505,8 @@ def join_section():
 
 
 STYLE = """
-:root{color-scheme:light dark;--line:#8884;--ok:#1a7f37;--bad:#c62828}
-@media(prefers-color-scheme:dark){:root{--ok:#57d977;--bad:#ff7b72}}
+:root{color-scheme:light dark;--line:#8884;--ok:#1a7f37;--bad:#c62828;--mid:#9a6700}
+@media(prefers-color-scheme:dark){:root{--ok:#57d977;--bad:#ff7b72;--mid:#e3b341}}
 body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:1.5rem auto;padding:0 1rem}
 h1{margin:0 0 1rem}h2{font-size:1.15rem;margin:1.8rem 0 .5rem}h3{font-size:1rem;margin:1rem 0 .3rem}
 details{border:1px solid var(--line);border-radius:.5rem;padding:.5rem .8rem;margin:.5rem 0}
@@ -483,7 +515,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:.6rem 0}dt{
 table{width:100%;border-collapse:collapse;font-size:.95rem}
 th,td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
 .scroll{overflow-x:auto;max-height:22rem;overflow-y:auto}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.muted,footer{opacity:.65}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mid{color:var(--mid)}.bands{font-size:.9rem;margin:.3rem 0 1rem}.muted,footer{opacity:.65}
 @media(max-width:30rem){.when{float:none;display:block}}
 """
 
