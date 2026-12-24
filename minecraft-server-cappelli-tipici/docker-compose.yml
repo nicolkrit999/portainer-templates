@@ -7,11 +7,15 @@ services:
     # One-shot: creates the host directories and hands them to the container user.
     # Needs no network, so it stays off the backend network.
     network_mode: none
+    environment:
+      MC_DISCORD_WEBHOOK: "${MC_DISCORD_WEBHOOK:-}"
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici:/fix/config"
       - "${VOLUME_DATA}/minecraft-server-cappelli-tipici:/fix/data"
     # The broadcaster image runs as fixed uid/gid 1001, so the literal here is intentional. On this NAS the chown clears the dir mode, so the chmod is intentional.
-    command: ["sh", "-c", "mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/config/players-page-data /fix/data/backups && chown ${PUID}:${PGID} /fix/config/data /fix/data/backups && chown ${PUID}:${PGID} /fix/config/players-page-data && chmod 0770 /fix/config/players-page-data && chown 1001:1001 /fix/config/mcxboxbroadcast && chmod 0770 /fix/config/mcxboxbroadcast && echo done"]
+    # The broadcaster reads its Discord alert (Discord needs the /slack suffix) and friend expiry only from config.yml, so they are patched here.
+    # The file is absent on the very first start: the patch applies from the next redeploy.
+    command: ["sh", "-c", "set -e; mkdir -p /fix/config/data /fix/config/mcxboxbroadcast /fix/config/players-page-data /fix/data/backups; chown ${PUID}:${PGID} /fix/config/data /fix/data/backups /fix/config/players-page-data; chmod 0770 /fix/config/players-page-data; chown 1001:1001 /fix/config/mcxboxbroadcast; chmod 0770 /fix/config/mcxboxbroadcast; cfg=/fix/config/mcxboxbroadcast/config.yml; if [ -f $$cfg ]; then enabled=false; url=; msg=; if [ -n \"$$MC_DISCORD_WEBHOOK\" ]; then enabled=true; url=\"$$MC_DISCORD_WEBHOOK/slack\"; msg='\"@here Minecraft console relay is NOT working: Switch and other consoles cannot join.\\nMost likely Microsoft flagged the alt account as a bot. Log in manually with the alt account (solve the captcha if asked):\\n%s\\nCode: %s\\nThe code expires after about 5 minutes, then a new message is sent.\\nIf signing in does not fix it, check the mcxboxbroadcast logs and the alt account.\"'; fi; sed -i \"/^notifications:/,/^debug-mode:/{s|^\\(  enabled:\\).*|\\1 $$enabled|;s|^\\(  webhook-url:\\).*|\\1 '$$url'|}\" $$cfg; MSG=\"$$msg\" awk 'BEGIN{f=-1;e=-1;m=ENVIRON[\"MSG\"]} skip && (/^    / || /^ *$/){next} {skip=0; match($$0,/^ */); n=RLENGTH} /^[^ #]/{top=$$0} /^ *[^ #]/{if(n<=e)e=-1; if(n<=f)f=-1} /^ *friend-sync:/{f=n} f>=0 && n>f && /^ *expiry:/{e=n} e>=0 && n>e && /^ *enabled:/{sub(/enabled:.*/,\"enabled: false\")} m!=\"\" && top~/^notifications:/ && /^  session-expired-message:/{print \"  session-expired-message: \" m; skip=1; next} {print}' $$cfg > /tmp/cfg; cat /tmp/cfg > $$cfg; chown 1001:1001 $$cfg; fi; echo done"]
     labels:
       dev.quenary.tugtainer.auto_check: "false"
       dev.quenary.tugtainer.auto_update: "false"
@@ -119,6 +123,9 @@ services:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/mcxboxbroadcast:/opt/app/config"
     networks:
       - minecraft_cappelli_tipici_backend_network
+    labels:
+      # Bump when the config.yml patch or MC_DISCORD_WEBHOOK changes so a redeploy recreates the container and it rereads the file.
+      config.revision: "1"
     cpu_shares: 512
     logging:
       options:
