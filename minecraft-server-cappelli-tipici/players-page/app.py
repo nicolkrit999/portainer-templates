@@ -437,7 +437,7 @@ def performance_section(online_count):
         f"<td>{rated(r, lambda n: n >= 19.5, lambda n: n >= 17)}" for r in rates)
     cost = lambda v: rated(v, lambda n: n <= 35, lambda n: n <= 50)
     time_rows = "".join(
-        f"<tr><td>{window}<td>{cost(avg)}<td>{cost(low)}<td>{cost(high)}"
+        f"<tr><td>{window}<td>{cost(avg)}<td>{esc(low)}<td>{esc(high)}"
         for window, (avg, low, high) in zip(("5 seconds", "10 seconds", "1 minute"), times))
     return (
         f"{idle}<h3>Ticks per second (TPS)</h3>"
@@ -447,10 +447,11 @@ def performance_section(online_count):
         + bands("19.5 to 20", "17 to 19.5", "below 17")
         + "<h3>Milliseconds per tick (MSPT)</h3>"
         "<p class=muted>How long the server needs to compute one tick. It has 50 ms per tick, so this "
-        "shows the spare room left before TPS drops. Look at the average first; a single high "
-        "maximum is a brief stutter.</p>"
+        "shows the spare room left before TPS drops. <b>The average is what matters most</b>, and the "
+        "ranges below apply to the average only. A single high slowest value is a brief stutter, for "
+        "example when the server wakes up or loads new terrain.</p>"
         f"<table><tr><th>Over the last<th>Average<th>Fastest<th>Slowest{time_rows}</table>"
-        + bands("up to 35 ms", "35 to 50 ms", "above 50 ms")
+        + bands("average up to 35 ms", "35 to 50 ms", "above 50 ms")
     )
 
 
