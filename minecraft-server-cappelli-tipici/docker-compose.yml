@@ -176,8 +176,9 @@ services:
       - type: bind
         source: "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/players-page-data"
         target: /history
+        # Must be auto-created: Docker checks bind sources before the init container has run.
         bind:
-          create_host_path: false
+          create_host_path: true
     networks:
       - minecraft_cappelli_tipici_backend_network
       - traefik_proxy_network
