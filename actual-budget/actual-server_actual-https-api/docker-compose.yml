@@ -54,7 +54,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "wget -q -O /dev/null http://127.0.0.1:5007/v1/actualhttpapiversion || exit 1",
+          "wget -q -O /dev/null --header=\"x-api-key: $$API_KEY\" http://127.0.0.1:5007/v1/actualhttpapiversion || exit 1",
         ]
       interval: 30s
       timeout: 10s
