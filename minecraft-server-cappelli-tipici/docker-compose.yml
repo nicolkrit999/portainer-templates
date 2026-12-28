@@ -28,9 +28,10 @@ services:
     depends_on:
       minecraft-init-cappelli-tipici:
         condition: service_completed_successfully
+    # configure-plugins.sh sets the plugin settings on every start; it never blocks the start.
     # Maintenance switch: only MC_MAINTENANCE_PLAYERS can join. Operators bypass the whitelist, so ops.json is
     # deleted and only the MC_OPS names also in that list are re-opped; a normal start restores MC_OPS.
-    entrypoint: ["sh", "-c", "refusal='Non sei nella whitelist di questo server!'; if [ \"$$MC_MAINTENANCE\" = \"true\" ]; then refusal=\"Durante la manutenzione non puoi entrare, riprova piu' tardi\"; export WHITELIST=\"$$MC_MAINTENANCE_PLAYERS\" MOTD=\"Cappelli Tipici - in manutenzione, riprova piu' tardi\"; rm -f /data/ops.json || exit 1; allowed=$$(printf '%s' \"$$MC_MAINTENANCE_PLAYERS\" | tr ', \\t\\r' '\\n\\n\\n\\n'); OPS=$$(printf '%s' \"$$OPS\" | tr ', \\t\\r' '\\n\\n\\n\\n' | grep . | grep -ixF -e \"$$allowed\" | tr '\\n' ','); OPS=\"$${OPS%,}\"; if [ -z \"$$OPS\" ]; then unset OPS; fi; fi; if [ -f /data/spigot.yml ]; then sed -i \"/^messages:/,/^[^ #]/ s/^  whitelist: .*/  whitelist: $$refusal/\" /data/spigot.yml; fi; exec /image/scripts/start"]
+    entrypoint: ["sh", "-c", "refusal='Non sei nella whitelist di questo server!'; if [ \"$$MC_MAINTENANCE\" = \"true\" ]; then refusal=\"Durante la manutenzione non puoi entrare, riprova piu' tardi\"; export WHITELIST=\"$$MC_MAINTENANCE_PLAYERS\" MOTD=\"Cappelli Tipici - in manutenzione, riprova piu' tardi\"; rm -f /data/ops.json || exit 1; allowed=$$(printf '%s' \"$$MC_MAINTENANCE_PLAYERS\" | tr ', \\t\\r' '\\n\\n\\n\\n'); OPS=$$(printf '%s' \"$$OPS\" | tr ', \\t\\r' '\\n\\n\\n\\n' | grep . | grep -ixF -e \"$$allowed\" | tr '\\n' ','); OPS=\"$${OPS%,}\"; if [ -z \"$$OPS\" ]; then unset OPS; fi; fi; if [ -f /data/spigot.yml ]; then sed -i \"/^messages:/,/^[^ #]/ s/^  whitelist: .*/  whitelist: $$refusal/\" /data/spigot.yml; fi; sh /scripts/configure-plugins.sh /data; exec /image/scripts/start"]
     environment:
       MC_MAINTENANCE: "${MC_MAINTENANCE:-false}"
       MC_MAINTENANCE_PLAYERS: "${MC_MAINTENANCE_PLAYERS:-${MC_WL_KRIT_NICOL}}"
@@ -55,13 +56,15 @@ services:
       PAUSE_WHEN_EMPTY_SECONDS: "300"
       ENABLE_RCON: "true"
       RCON_PASSWORD: "${RCON_PASSWORD}"
-      # Declarative LuckPerms builder group: runs on every start, the group creation errors harmlessly when it exists.
-      RCON_CMDS_STARTUP: "lp creategroup builder\nlp group builder permission set minecraft.command.gamemode true\nlp group builder permission set minecraft.command.give true\nlp group builder permission set minecraft.command.tp true\nlp group builder permission set minecraft.command.teleport true\nlp group builder permission set minecraft.command.time true\nlp group builder permission set minecraft.command.weather true\nlp group builder permission set minecraft.command.gamerule true\nlp group builder permission set minecraft.command.summon true\nlp group builder permission set minecraft.command.kill true\nlp group builder permission set minecraft.command.clear true\nlp group builder permission set minecraft.command.effect true\nlp group builder permission set minecraft.command.fill true\nlp group builder permission set minecraft.command.setblock true\nlp group builder permission set minecraft.command.clone true\nlp group builder permission set minecraft.command.difficulty true\nlp group builder permission set minecraft.command.enchant true\nlp group builder permission set minecraft.command.experience true\nlp group builder permission set minecraft.command.xp true\nlp group builder permission set minecraft.command.setworldspawn true\nlp group builder permission set minecraft.command.spawnpoint true\nlp group builder permission set minecraft.command.execute true\nlp group builder permission set minecraft.command.selector true\nlp group builder permission set worldedit.* true\nlp user ${MC_WL_MATTEO_TODISCO} parent add builder\nlp user ${MC_WL_MASSIMO_TODISCO} parent add builder\nlp user ${MC_WL_JOHN_KATER} parent add builder"
+      # Declarative LuckPerms groups (builder, and the Essentials commands everyone gets): runs on every start,
+      # the group creation errors harmlessly when it exists.
+      RCON_CMDS_STARTUP: "lp creategroup builder\nlp group builder permission set minecraft.command.gamemode true\nlp group builder permission set minecraft.command.give true\nlp group builder permission set minecraft.command.tp true\nlp group builder permission set minecraft.command.teleport true\nlp group builder permission set minecraft.command.time true\nlp group builder permission set minecraft.command.weather true\nlp group builder permission set minecraft.command.gamerule true\nlp group builder permission set minecraft.command.summon true\nlp group builder permission set minecraft.command.kill true\nlp group builder permission set minecraft.command.clear true\nlp group builder permission set minecraft.command.effect true\nlp group builder permission set minecraft.command.fill true\nlp group builder permission set minecraft.command.setblock true\nlp group builder permission set minecraft.command.clone true\nlp group builder permission set minecraft.command.difficulty true\nlp group builder permission set minecraft.command.enchant true\nlp group builder permission set minecraft.command.experience true\nlp group builder permission set minecraft.command.xp true\nlp group builder permission set minecraft.command.setworldspawn true\nlp group builder permission set minecraft.command.spawnpoint true\nlp group builder permission set minecraft.command.execute true\nlp group builder permission set minecraft.command.selector true\nlp group builder permission set worldedit.* true\nlp user ${MC_WL_MATTEO_TODISCO} parent add builder\nlp user ${MC_WL_MASSIMO_TODISCO} parent add builder\nlp user ${MC_WL_JOHN_KATER} parent add builder\nlp group default permission set essentials.home true\nlp group default permission set essentials.sethome true\nlp group default permission set essentials.delhome true\nlp group default permission set essentials.spawn true\nlp group default permission set essentials.tpa true\nlp group default permission set essentials.tpacancel true\nlp group default permission set essentials.tpaccept true\nlp group default permission set essentials.tpdeny true\nlp group default permission set essentials.msg true\nlp group default permission set essentials.balance true\nlp group default permission set essentials.pay true"
       # Geyser only publishes beta builds on Modrinth, so it needs the :beta release type.
       # packetevents is a required library of worldeditdisplay; itzg does not download plugin dependencies automatically.
-      MODRINTH_PROJECTS: &mc_plugins "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol,luckperms,fastasyncworldedit,fastasyncvoxelsniper,worldeditdisplay,packetevents"
+      MODRINTH_PROJECTS: &mc_plugins "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol,luckperms,fastasyncworldedit,fastasyncvoxelsniper,worldeditdisplay,packetevents,essentialsx,vaultunlocked,economyshopgui,bluemap,multiverse-core,lmd,clearlaggenhanced"
+      # EssentialsXSpawn and Citizens are not Modrinth downloads, so both are pinned by URL.
       # GPFlags is pinned by direct URL because Modrinth has no 26.3 listing (the project only lists 26.1.x); unverified on 26.3.
-      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot,https://cdn.modrinth.com/data/tRxrU8hZ/versions/x2Wx6KYz/TrashGeyserDoctor-Free-1.0.1-Modrinth.jar,https://cdn.modrinth.com/data/Z0NVSlL6/versions/hHM3enA7/GPFlags-5.13.9.jar"
+      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot,https://cdn.modrinth.com/data/tRxrU8hZ/versions/x2Wx6KYz/TrashGeyserDoctor-Free-1.0.1-Modrinth.jar,https://cdn.modrinth.com/data/Z0NVSlL6/versions/hHM3enA7/GPFlags-5.13.9.jar,https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXSpawn-2.22.1.jar,https://ci.citizensnpcs.co/job/Citizens2/4287/artifact/dist/target/Citizens-2.0.45-b4287.jar"
       UID: "${PUID}"
       GID: "${PGID}"
       TZ: "${TZ}"
@@ -75,8 +78,12 @@ services:
       - "52714:52714/tcp"
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data:/data"
+      - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-cappelli-tipici/configure-plugins.sh:/scripts/configure-plugins.sh:ro"
     networks:
       - minecraft_cappelli_tipici_backend_network
+    labels:
+      # Bump when configure-plugins.sh changes so a redeploy recreates the container.
+      config.revision: "1"
     cpu_shares: 2048
     logging:
       options:
@@ -101,6 +108,8 @@ services:
       CRON_SCHEDULE: "0 4 * * *"
       PRUNE_BACKUPS_COUNT: "14"
       PRUNE_BACKUPS_DAYS: "14"
+      # The image defaults plus bluemap: the rendered map is large and can be rebuilt from the world.
+      EXCLUDES: "*.jar,cache,logs,*.tmp,bluemap"
       TZ: "${TZ}"
     volumes:
       - "${VOLUME_CONFIG}/minecraft-server-cappelli-tipici/data:/data:ro"
@@ -167,7 +176,8 @@ services:
       MC_VERSION: *mc_version
       MC_PLUGINS: *mc_plugins
       # Plugins installed by URL that also need to support a new version before the upgrade alert fires.
-      MC_EXTRA_PLUGINS: "gpflags"
+      MC_EXTRA_PLUGINS: "gpflags,citizens"
+      MC_MAP_HOST: "${MC_MAP_SUBDOMAIN}.${DOMAIN}"
     volumes:
       - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-cappelli-tipici/players-page:/app:ro"
       - type: bind
@@ -218,13 +228,9 @@ services:
       start_period: 10s
     labels:
       # Bump when app.py or notify.py changes so a redeploy recreates the container.
-      app.revision: "7"
+      app.revision: "8"
       traefik.enable: "true"
-      traefik.http.routers.mc-cappelli-private.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
-      traefik.http.routers.mc-cappelli-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
-      traefik.http.routers.mc-cappelli-private.tls: "true"
-      traefik.http.routers.mc-cappelli-private.service: "mc-cappelli"
-      traefik.http.routers.mc-cappelli-private.middlewares: "hsts-headers@docker"
+      # Admin page: tailnet only, on purpose no private (LAN) router.
       traefik.http.routers.mc-cappelli-tailnet.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
       traefik.http.routers.mc-cappelli-tailnet.entrypoints: "${TRAEFIK_ENTRYPOINT_7}"
       traefik.http.routers.mc-cappelli-tailnet.tls: "true"
@@ -238,7 +244,59 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Carries only BlueMap's web port to the two proxies, so the game server (and its RCON) joins neither of
+  # their networks. LAN and tailnet need no password; traefik-public asks for one.
+  mc-map-cappelli-tipici:
+    image: alpine/socat:1.8.1.3
+    container_name: mc-map-cappelli-tipici
+    restart: unless-stopped
+    depends_on:
+      minecraft-cappelli-tipici:
+        condition: service_started
+    user: "65534:65534"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    command: ["TCP-LISTEN:8100,fork,reuseaddr", "TCP:minecraft-cappelli-tipici:8100"]
+    environment:
+      TZ: "${TZ}"
+    networks:
+      - minecraft_cappelli_tipici_backend_network
+      - traefik_proxy_network
+      - public_mc_map_network
+    healthcheck:
+      test: ["CMD-SHELL", "netstat -ltn | grep -q ':8100 '"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.mc-map-private.rule: "Host(`${MC_MAP_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-map-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
+      traefik.http.routers.mc-map-private.tls: "true"
+      traefik.http.routers.mc-map-private.service: "mc-map"
+      traefik.http.routers.mc-map-private.middlewares: "hsts-headers@docker"
+      traefik.http.routers.mc-map-tailnet.rule: "Host(`${MC_MAP_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-map-tailnet.entrypoints: "${TRAEFIK_ENTRYPOINT_7}"
+      traefik.http.routers.mc-map-tailnet.tls: "true"
+      traefik.http.routers.mc-map-tailnet.service: "mc-map"
+      traefik.http.routers.mc-map-tailnet.middlewares: "hsts-headers@docker,tailnet-admin-only@docker"
+      traefik.http.services.mc-map.loadbalancer.server.port: "8100"
+      traefik.docker.network: "traefik-proxy"
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
+  # Created by the traefik-public stack, which must be deployed first.
+  public_mc_map_network:
+    name: public-mc-map
+    external: true
   traefik_proxy_network:
     name: traefik-proxy
     external: true

@@ -498,9 +498,15 @@ def plugin_section():
             f"<div class=scroll><table><tr><th>Plugin<th>Version<th>State{body}</table></div></details>")
 
 
+def map_section():
+    host = esc(ENV("MC_MAP_HOST", ""))
+    return (f"<p><a href=\"https://{host}\">Live map</a> "
+            "<span class=muted>(asks for a password from outside home)</span></p>")
+
+
 def join_section():
     host = esc(ENV("MC_PUBLIC_HOST", ""))
-    pairs = [("Java (PC)", f"server address <code>{host}</code>"),
+    pairs = [("Java (PC)", f"server address <code>{host}:52713</code>"),
              ("Bedrock (phone, Windows)", f"address <code>{host}</code>, port <code>52714</code>")]
     friend = ENV("MC_CONSOLE_FRIEND")
     if friend:
@@ -515,7 +521,7 @@ STYLE = """
 body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:1.5rem auto;padding:0 1rem}
 h1{margin:0 0 1rem}h2{font-size:1.15rem;margin:1.8rem 0 .5rem}h3{font-size:1rem;margin:1rem 0 .3rem}
 details{border:1px solid var(--line);border-radius:.5rem;padding:.5rem .8rem;margin:.5rem 0}
-summary{cursor:pointer}.when{float:right;font-size:.9rem}
+summary{cursor:pointer}code{user-select:all}.when{float:right;font-size:.9rem}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;margin:.6rem 0}dt{opacity:.65}dd{margin:0}
 table{width:100%;border-collapse:collapse;font-size:.95rem}
 th,td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}
@@ -551,7 +557,7 @@ def page():
 <h2>Offline ({len(off)})</h2>{"".join(map(player_card, off))}
 <h2>Server</h2>{server_section(status, len(online))}{plugin_section()}
 <h2>Backups</h2>{backup_section()}
-<h2>More</h2>{join_section()}
+<h2>More</h2>{map_section()}{join_section()}
 <footer><p>Times are Zurich time. Updated {now}, reloads every 30 seconds.</footer>
 <script>{SCRIPT}</script>
 """

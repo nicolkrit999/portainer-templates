@@ -1,6 +1,6 @@
 ---
 name: minecraft-howto
-description: Answer "how do I do X" questions for the Cappelli Tipici Minecraft server (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
+description: Answer "how do I do X" questions for the Cappelli Tipici Minecraft server (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate, EssentialsX, EconomyShopGUI, BlueMap, Multiverse, Citizens, LetMeDespawn, ClearLaggEnhanced) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
 ---
 
 # minecraft-howto
@@ -28,7 +28,7 @@ The user asks how to do something on the Minecraft server. Your job is to find t
 
 ## Installed plugins and guides
 
-Hint table, last synced with the compose on 2026-12-22. The compose file is the source of truth.
+Hint table, last synced with the compose on 2026-12-28. The compose file is the source of truth.
 
 | Plugin | Guide | Typical use |
 |---|---|---|
@@ -45,7 +45,15 @@ Hint table, last synced with the compose on 2026-12-22. The compose file is the 
 | Floodgate | https://wiki.geysermc.org/floodgate/commands/ | Bedrock accounts without Java login |
 | Trash Geyser Doctor | https://modrinth.com/plugin/trash-geyser-doctor | `/tgd scan` crossplay diagnostics |
 | PacketEvents | none | library for WorldEditDisplay, no commands |
+| EssentialsX (+ EssentialsXSpawn) | https://essentialsx.net/wiki/Home.html | homes, spawn, `/tpa`, `/msg`, money (`/balance`, `/pay`); its `tp`, `give`, `gamemode`, `time`, `weather`, `kill`, `clear`, `enchant`, `xp` are disabled so vanilla ones apply |
+| VaultUnlocked | none | economy/permission library, no commands |
+| EconomyShopGUI | https://wiki.gpplugins.com/economyshopgui/basics/commands.md | server shop (`/shop`, `/sell`), open to everyone |
+| BlueMap | https://bluemap.bluecolored.de/wiki/getting-started/Commands.html | web map with live players, `/bluemap` |
+| Multiverse-Core | https://mvplugins.org/core/ | extra worlds (`/mv`); installed, no second world configured |
+| LetMeDespawn (`lmd`) | https://modrinth.com/plugin/lmd | lets mobs that picked up items despawn |
+| Citizens | https://wiki.citizensnpcs.co/Commands | NPCs (`/npc`); installed, nothing configured |
+| ClearLaggEnhanced | https://busybeedev.net/docs/clearlaggenhanced/intro | manual entity clearing only (`/lagg clear`); no timer or limits |
 
 ## Server facts
 
-Paper 26.3 (itzg image), one world shared by Java and Bedrock. The main user of this skill is `nicolkrit99` (the owner), who plays on PC with the Java client, so default to Java commands and keys for them and ask about Java vs Bedrock only when the command is for another player. Only `nicolkrit99` is op; builders get the LuckPerms `builder` group, not op. Bedrock and console players join through Geyser/Floodgate. See the project memory note `project-minecraft-cappelli-tipici` for ports and procedures.
+Paper 26.3 (itzg image), one world shared by Java and Bedrock. The main user of this skill is `nicolkrit99` (the owner), who plays on PC with the Java client, so default to Java commands and keys for them and ask about Java vs Bedrock only when the command is for another player. Only `nicolkrit99` is op; builders get the LuckPerms `builder` group, not op. `configure-plugins.sh` in the stack directory resets some Essentials, Multiverse, ClearLaggEnhanced and BlueMap settings on every start, so change those there. Bedrock and console players join through Geyser/Floodgate. See the project memory note `project-minecraft-cappelli-tipici` for ports and procedures.

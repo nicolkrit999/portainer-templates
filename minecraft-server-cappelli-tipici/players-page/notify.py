@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -186,8 +187,20 @@ def release(version):
     return tuple(map(int, version.split("."))) if re.fullmatch(r"\d+(\.\d+)*", version) else None
 
 
+def citizens_supports(version):
+    """Citizens is not on Modrinth: its source has one vX_Y_R1 folder per supported X.Y."""
+    folder = "v{}_{}_R1".format(*release(version + ".0")[:2])
+    try:
+        get_json(f"https://api.github.com/repos/CitizensDev/Citizens2/contents/{folder}")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    return True
+
+
 def upgrade_target():
-    """Newest stable Paper version above MC_VERSION that every plugin lists as supported, or None."""
+    """Newest stable Paper version above MC_VERSION that every plugin supports, or None."""
     current = release(MC_VERSION)
     if not current or not PLUGINS:
         return None
@@ -197,14 +210,15 @@ def upgrade_target():
     if not newer:
         return None
     supported = []
-    for project in PLUGINS + EXTRA_PLUGINS:
+    for project in PLUGINS + [p for p in EXTRA_PLUGINS if p != "citizens"]:
         builds = get_json(f"https://api.modrinth.com/v2/project/{project}/version")
         supported.append({game for build in builds if set(build["loaders"]) & {"paper", "spigot", "bukkit"}
                           for game in build["game_versions"]})
     for version in newer:
         if all(version in games for games in supported):
             if get_json(f"{paper}/versions/{version}/builds/latest")["channel"] == "STABLE":
-                return version
+                if "citizens" not in EXTRA_PLUGINS or citizens_supports(version):
+                    return version
     return None
 
 
@@ -215,7 +229,7 @@ def check_version(state):
     target = upgrade_target()
     if target and target != state.get("version_notified"):
         queue(state, f"Minecraft {target} can be installed (now {MC_VERSION}): a stable Paper build exists and "
-              f"every plugin lists it on Modrinth. Back up first.")
+              f"every plugin supports it. Back up first.")
         state["version_notified"] = target
 
 

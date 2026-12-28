@@ -90,7 +90,7 @@ still follow the two-router rule).
 | `linkwarden` | `linkwarden` | private, tailnet | yes | yes |  |
 | `macvlan-host-shim` | - | none | - | yes | host-networked helper, no router |
 | `mealie` | `ricette` | private, tailnet | yes | yes |  |
-| `minecraft-server-cappelli-tipici` | `mc-cappelli` (DNS-only, set by hand) | private, tailnet (admin page) | game ports via UniFi port forward | yes | the game is raw TCP/UDP without Traefik (host ports below); HTTPS on the same name is the admin players page, never public |
+| `minecraft-server-cappelli-tipici` | `mc-cappelli` (DNS-only, set by hand) | tailnet only (admin page); private, tailnet for `mc-cappelli-mappa` (map) | game ports via UniFi port forward; `mc-cappelli-mappa` (password) | yes | the game is raw TCP/UDP without Traefik (host ports below); HTTPS on `mc-cappelli` is the admin players page, tailnet only, never LAN or public; `mc-cappelli-mappa` is the BlueMap web map: no password on private and tailnet, basic auth on `traefik-public` |
 | `mini-qr` | `miniqr` | private, tailnet | - | yes |  |
 | `moocup` | `moocup` | private, tailnet | - | no |  |
 | `n8n` | `n8n` | private, tailnet | - | yes |  |
