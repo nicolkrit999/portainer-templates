@@ -1,6 +1,6 @@
 ---
 name: minecraft-howto
-description: Answer "how do I do X" questions for the Cappelli Tipici Minecraft server (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate, EssentialsX, EconomyShopGUI, BlueMap, Multiverse, Citizens, LetMeDespawn, ClearLaggEnhanced) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
+description: Answer "how do I do X" questions for the Cappelli Tipici Minecraft server (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate, EssentialsX, EconomyShopGUI, BlueMap, Multiverse (and Multiverse-Inventories), Citizens, LetMeDespawn, ClearLaggEnhanced) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
 ---
 
 # minecraft-howto
@@ -50,6 +50,7 @@ Hint table, last synced with the compose on 2026-12-28. The compose file is the 
 | EconomyShopGUI | https://wiki.gpplugins.com/economyshopgui/basics/commands.md | server shop (`/shop`, `/sell`), open to everyone |
 | BlueMap | https://bluemap.bluecolored.de/wiki/getting-started/Commands.html | web map with live players, `/bluemap` |
 | Multiverse-Core | https://mvplugins.org/core/ | extra worlds (`/mv`); installed, no second world configured |
+| Multiverse-Inventories | https://mvplugins.org/inventories/ | separate inventories per world group (`/mvinv`); the `default` group shares everything across world, nether and end, a new world is separate unless added to it |
 | LetMeDespawn (`lmd`) | https://modrinth.com/plugin/lmd | lets mobs that picked up items despawn |
 | Citizens | https://wiki.citizensnpcs.co/Commands | NPCs (`/npc`); installed, nothing configured |
 | ClearLaggEnhanced | https://busybeedev.net/docs/clearlaggenhanced/intro | manual entity clearing only (`/lagg clear`); no timer or limits |
