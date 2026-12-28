@@ -15,7 +15,7 @@ Full roster and orchestration notes: `.claude/agents/README.md`. Delegate by tri
 - **"Audit / security-check my composes"** → `compose-security-auditor` (read-only: secrets, exposed ports, privileged, unpinned images, default-volume leaks).
 - **"Are my composes consistent / following conventions?"** → `compose-consistency-linter` (read-only: TZ, restart, no `version:`, quoting, volume pools, hostname, the two Traefik routers).
 
-Repeatable multi-step workflows are repo skills in `.claude/skills/`: `adding-compose-services`, `auditing-compose-repo`, `migrating-portainer-stacks`, `syncing-icorsi-copies`.
+Repeatable multi-step workflows are repo skills in `.claude/skills/`: `adding-compose-services`, `minecraft-plugins`, `auditing-compose-repo`, `migrating-portainer-stacks`, `syncing-icorsi-copies`.
 
 The three read-only agents fan out across the ~95 service dirs in their own context and return only a compact report - use them to keep large scans and web research out of the main token budget.
 
