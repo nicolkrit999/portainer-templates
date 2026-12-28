@@ -2,7 +2,8 @@
 
 Sources: Server List Ping (online players, version), RCON (tick rate, plugins; only read
 commands are ever sent), and read-only mounts of the player files, statistics, server logs
-and backups. The only thing written is the 90-day session history in HISTORY_DIR.
+and backups. The only things written are the 90-day session history and the alert state
+(notify.py) in HISTORY_DIR.
 """
 
 import gzip
@@ -12,12 +13,15 @@ import os
 import re
 import socket
 import struct
+import sys
 import threading
 import time
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+import notify
 
 ENV = os.environ.get
 PLAYERS_DIR = Path(ENV("PLAYERS_DIR", "/players"))
@@ -573,4 +577,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=keep_history, daemon=True).start()
+    notify.start(sys.modules[__name__])
     ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
