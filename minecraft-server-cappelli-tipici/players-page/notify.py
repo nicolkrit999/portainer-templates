@@ -89,6 +89,8 @@ def seconds_of_day(line):
 
 
 def stranger(state, name, how):
+    if ENV("MC_MAINTENANCE") == "true":  # whitelisted players are refused on purpose
+        return
     last = state.setdefault("strangers", {})
     if time.time() - last.get(name, 0) < STRANGER_REPEAT_SECONDS:
         return

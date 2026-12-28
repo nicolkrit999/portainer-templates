@@ -28,7 +28,12 @@ services:
     depends_on:
       minecraft-init-cappelli-tipici:
         condition: service_completed_successfully
+    # Maintenance switch: narrows the whitelist and changes the MOTD, then hands over to the image entrypoint.
+    # Operators (ops.json) can join regardless of the whitelist.
+    entrypoint: ["sh", "-c", "if [ \"$$MC_MAINTENANCE\" = \"true\" ]; then export WHITELIST=\"$$MC_MAINTENANCE_PLAYERS\" MOTD=\"Cappelli Tipici - in manutenzione, riprova piu' tardi\"; fi; exec /image/scripts/start"]
     environment:
+      MC_MAINTENANCE: "${MC_MAINTENANCE:-false}"
+      MC_MAINTENANCE_PLAYERS: "${MC_MAINTENANCE_PLAYERS:-${MC_WL_KRIT_NICOL}}"
       EULA: "true"
       TYPE: "PAPER"
       VERSION: &mc_version "26.3"
@@ -36,6 +41,8 @@ services:
       ONLINE_MODE: "true"
       WHITELIST: "${MC_WL_KRIT_NICOL},${MC_WL_MATTEO_TODISCO},${MC_WL_MASSIMO_TODISCO},${MC_WL_JOHN_KATER},${MC_WL_ANNA_PUCCI}"
       ENFORCE_WHITELIST: "true"
+      # The default merges, which would keep players in whitelist.json after they leave the list.
+      EXISTING_WHITELIST_FILE: "SYNCHRONIZE"
       ENFORCE_SECURE_PROFILE: "false"
       OPS: "${MC_OPS}"
       MOTD: "Cappelli Tipici"
@@ -155,6 +162,7 @@ services:
       MC_PUBLIC_HOST: "${MC_PUBLIC_HOST}"
       MC_CONSOLE_FRIEND: "${MC_CONSOLE_FRIEND}"
       MC_DISCORD_WEBHOOK: "${MC_DISCORD_WEBHOOK:-}"
+      MC_MAINTENANCE: "${MC_MAINTENANCE:-false}"
       MC_SERVER_NAME: "Cappelli Tipici"
       MC_VERSION: *mc_version
       MC_PLUGINS: *mc_plugins
@@ -210,7 +218,7 @@ services:
       start_period: 10s
     labels:
       # Bump when app.py or notify.py changes so a redeploy recreates the container.
-      app.revision: "5"
+      app.revision: "6"
       traefik.enable: "true"
       traefik.http.routers.mc-cappelli-private.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
       traefik.http.routers.mc-cappelli-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
