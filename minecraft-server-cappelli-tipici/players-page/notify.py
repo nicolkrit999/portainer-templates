@@ -30,7 +30,10 @@ WEEKLY_DAY, WEEKLY_HOUR = 6, 18  # Sunday 18:00
 
 CLOCK = re.compile(r"^\[(\d\d):(\d\d):(\d\d)")
 JAVA_LOGIN = re.compile(r"UUID of player (\S+) is (\S+)")
-BEDROCK_REFUSED = re.compile(r"\[Geyser-Spigot\] (.+?) has disconnected from the Java server because of .*not whitelisted")
+# The server's rejection text is set in the compose entrypoint; the English default applies until spigot.yml exists.
+NOT_WHITELISTED = re.compile(r"not whitelisted|Non sei nella whitelist")
+BEDROCK_REFUSED = re.compile(
+    rf"\[Geyser-Spigot\] (.+?) has disconnected from the Java server because of .*(?:{NOT_WHITELISTED.pattern})")
 PLUGIN_FAILED = re.compile(r"(Could not load '[^']+'|Error occurred while enabling \S+)")
 
 
@@ -117,7 +120,7 @@ def check_server_log(app, state):
         elif match := BEDROCK_REFUSED.search(line):
             ident = bedrock_id(match[1])
             stranger(state, match[1], f"Bedrock, whitelist ID {ident}" if ident else "Bedrock")
-        elif "Disconnecting" in line and "not whitelisted" in line:
+        elif "Disconnecting" in line and NOT_WHITELISTED.search(line):
             now = seconds_of_day(line)
             if login and now is not None and login[1] is not None and 0 <= now - login[1] <= 10:
                 stranger(state, login[0], "Java")
