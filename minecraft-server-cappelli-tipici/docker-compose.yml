@@ -49,7 +49,7 @@ services:
       MOTD: "Cappelli Tipici"
       MAX_PLAYERS: "10"
       PVP: "false"
-      VIEW_DISTANCE: "20"
+      VIEW_DISTANCE: "15"
       SIMULATION_DISTANCE: "6"
       MEMORY: "7G"
       USE_AIKAR_FLAGS: "true"
