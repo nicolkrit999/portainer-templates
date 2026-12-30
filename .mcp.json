@@ -104,6 +104,14 @@
         "OPENCLOUD_URL=https://opencloud.nicolkrit.ch OPENCLOUD_USER=krit OPENCLOUD_APP_TOKEN=\"$(cat /run/secrets/claude_mcp_opencloud_app_token)\" exec docker run -i --rm -e OPENCLOUD_URL -e OPENCLOUD_USER -e OPENCLOUD_APP_TOKEN opencloudeu/opencloud-mcp@sha256:4036092d3dafd23478bb1e7c41d2e7f7dba9f524b4080310150caf951249b49d --toolsets spaces,files,search,versions,sharing,people,tags,activity,apps"
       ]
     },
+    "duplicati": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "DUPLICATI_AUTH_HEADER=\"Bearer $(cat /run/secrets/claude_mcp_duplicati_token)\" exec npx -y mcp-remote@0.21.1 https://duplicati.nicolkrit.ch/mcp --header 'Authorization:${DUPLICATI_AUTH_HEADER}'"
+      ]
+    },
     "trek": {
       "type": "stdio",
       "command": "sh",
