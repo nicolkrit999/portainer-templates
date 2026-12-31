@@ -24,6 +24,8 @@ EXTRA_PLUGINS = [p for p in ENV("MC_EXTRA_PLUGINS", "").split(",") if p]
 RELAY_LOG = Path(ENV("RELAY_LOGS_DIR", "/relay-logs")) / "latest.log"
 
 RELAY_SILENT_SECONDS = 15 * 60
+FRIEND_QUIET_SECONDS = 15 * 60
+FRIEND_LASTING_SECONDS = 30 * 60
 SMALL_BACKUP_RATIO = 0.5
 VERSION_CHECK_SECONDS = 12 * 3600
 STRANGER_REPEAT_SECONDS = 3600
@@ -148,11 +150,22 @@ def check_relay(state):
         if "/ERROR]" in line or "/WARN]" in line:
             state["relay_error"] = line.split("] ", 1)[-1][:300]
         if "friend" in line.lower() and ("/ERROR]" in line or "/WARN]" in line):
-            text = line.split("] ", 1)[-1][:300]
-            if text != state.get("friend_error"):
-                queue(state, f"Console relay problem with a friend: {text}")
-                state["friend_error"] = text
-    if any("Updated session!" in line for line in lines):
+            if now - state.get("friend_last", 0) > FRIEND_QUIET_SECONDS:
+                state["friend_since"] = now
+            state["friend_last"] = now
+            state["friend_text"] = line.split("] ", 1)[-1][:300]
+    published = any("Updated session!" in line for line in lines)
+    # A single friend error is usually a network blip that the relay retries, so only a lasting one alerts.
+    # The relay logs nothing when a friend action succeeds, so a quiet spell is the only sign of recovery.
+    quiet = now - state.get("friend_last", 0) > FRIEND_QUIET_SECONDS
+    lasting = state.get("friend_last", 0) - state.get("friend_since", 0) >= FRIEND_LASTING_SECONDS
+    if not quiet and lasting and not state.get("friend_down"):
+        state["friend_down"] = True
+        queue(state, f"Console relay has had friend errors for {FRIEND_LASTING_SECONDS // 60} minutes: "
+              f"{state['friend_text']}", mention=True)
+    elif quiet and published and state.pop("friend_down", False):
+        queue(state, "Console relay friend errors have stopped.")
+    if published:
         state["relay_ok"] = now
         if state.pop("relay_down", False):
             queue(state, "Console relay is working again: Switch and other consoles can join.")

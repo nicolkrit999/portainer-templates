@@ -228,7 +228,7 @@ services:
       start_period: 10s
     labels:
       # Bump when app.py or notify.py changes so a redeploy recreates the container.
-      app.revision: "8"
+      app.revision: "9"
       traefik.enable: "true"
       # Admin page: tailnet only, on purpose no private (LAN) router.
       traefik.http.routers.mc-cappelli-tailnet.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
