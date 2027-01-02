@@ -5,7 +5,16 @@ description: Find, evaluate, add, update and remove plugins on the user's Minecr
 
 # minecraft-plugins
 
-**Two twin servers.** `minecraft-server-cappelli-tipici/` and `minecraft-server-supsu/` run the same plugins and settings. Apply every change (compose, `configure-plugins.sh`, `players-page/`, env examples, backup, deploy, verification) to both, unless the user says only one. The names below are Cappelli's.
+**Two servers, always ask first.** Before researching or changing anything, ask which server it is for (AskUserQuestion: Cappelli, Supsu, or both), unless the user already named it in this conversation. Change only what was chosen: compose, `configure-plugins.sh`, `players-page/`, env examples, backup, deploy, verification.
+
+| | Cappelli | Supsu |
+|---|---|---|
+| Directory and stack | `minecraft-server-cappelli-tipici` | `minecraft-server-supsu` |
+| Server container | `minecraft-cappelli-tipici` | `minecraft-supsu` |
+| Backup container | `mc-backup-cappelli-tipici` | `mc-backup-supsu` |
+| Map forwarder | `mc-map-cappelli-tipici` | `mc-map-supsu` |
+
+What is installed where is recorded in `minecraft-howto`: shared plugins in the table in its `SKILL.md`, one-server plugins in its `servers/cappelli.md` or `servers/supsu.md`. Keep them true after every change (a plugin that stops being shared moves out of the common table). The names below are Cappelli's; substitute from this table.
 
 Manage the plugins of `minecraft-server-cappelli-tipici`. The compose file in that directory is the source of truth for what is installed.
 
@@ -63,8 +72,8 @@ Compose edits go through the `docker-compose-architect` agent, as the repo's CLA
    `python3 -I .claude/skills/minecraft-plugins/scripts/check_coverage.py minecraft-server-cappelli-tipici/docker-compose.yml`
    A plugin that shows `NO` for the running version would block the alert for good: raise it with the user.
 4. **Status page** (`players-page/`): the plugin list is read live, so change code only for a new link or join instruction, and bump `app.revision` when you do.
-5. `.claude/skills/minecraft-howto/SKILL.md`: table row with the official guide, the description's plugin list, the "last synced" date.
-6. `.claude/rules/service-directory.md` and `traefik-public/README.md` for new hostnames; project memory note `project-minecraft-cappelli-tipici` for anything not visible in the repo.
+5. `.claude/skills/minecraft-howto/SKILL.md`: table row with the official guide, in `SKILL.md` if both servers run it, otherwise in that server's `servers/` file, the description's plugin list, the "last synced" date.
+6. `.claude/rules/service-directory.md` and `traefik-public/README.md` for new hostnames; the project memory note of each changed server for anything not visible in the repo.
 
 ## Environment variables
 

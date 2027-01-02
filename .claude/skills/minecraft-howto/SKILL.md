@@ -7,9 +7,13 @@ description: Answer "how do I do X" questions for the user's Minecraft servers, 
 
 The user asks how to do something on the Minecraft server. Your job is to find the right tool, read its current guide, and give a command that actually works for their situation. A command that "probably works" is worse than a question: a wrong WorldEdit or rollback command can damage the world, so ask when a detail is missing.
 
+## First: which server
+
+**Ask which server the user is currently playing on** (AskUserQuestion: Cappelli, Supsu, or both) before answering, unless they already said so in this conversation. Then read that server's file, [servers/cappelli.md](servers/cappelli.md) or [servers/supsu.md](servers/supsu.md), and answer with the common content below plus that file. Do not read the other one unless the user asks about both. Keep the answer for the rest of the session and say which server you are answering for; ask again if something suggests they switched.
+
 ## Workflow
 
-1. **Load the plugin inventory.** Find `minecraft-server-cappelli-tipici/docker-compose.yml` in the repo (search for it; if you can't find it, ask the user where it is). Read `MODRINTH_PROJECTS` and `PLUGINS`. Compare against the table below. If they differ, tell the user and ask permission before editing this skill.
+1. **Load the plugin inventory.** Read `MODRINTH_PROJECTS` and `PLUGINS` in the chosen server's `docker-compose.yml` (directory in its `servers/` file; if you can't find it, ask the user where it is). Compare against the table below plus the one in that server's file. If they differ, tell the user and ask permission before editing this skill.
 2. **Route the question** to one of four outcomes:
    - **An installed plugin covers it** -> step 3.
    - **The user named a plugin** -> confirm it is the right one for the task. If it is, continue. If not, say so, name the right one, and continue with that.
@@ -28,7 +32,7 @@ The user asks how to do something on the Minecraft server. Your job is to find t
 
 ## Installed plugins and guides
 
-Hint table, last synced with the compose on 2026-12-28. The compose file is the source of truth.
+Plugins both servers run. Those on one server only are in its `servers/` file. Last synced with the composes on 2027-01-02; the compose files are the source of truth.
 
 | Plugin | Guide | Typical use |
 |---|---|---|
@@ -55,8 +59,6 @@ Hint table, last synced with the compose on 2026-12-28. The compose file is the 
 | Citizens | https://wiki.citizensnpcs.co/Commands | NPCs (`/npc`); installed, nothing configured |
 | ClearLaggEnhanced | https://busybeedev.net/docs/clearlaggenhanced/intro | manual entity clearing only (`/lagg clear`); no timer or limits |
 
-## Server facts
+## Server facts (both servers)
 
-There are two servers with the same plugins and settings: `minecraft-server-cappelli-tipici/` and `minecraft-server-supsu/`. Ask which one when a command or inspection touches a live server (containers, data, players and builders differ).
-
-Paper 26.3 (itzg image), one world shared by Java and Bedrock. The main user of this skill is `nicolkrit99` (the owner), who plays on PC with the Java client, so default to Java commands and keys for them and ask about Java vs Bedrock only when the command is for another player. Only `nicolkrit99` is op; builders get the LuckPerms `builder` group, not op. `configure-plugins.sh` in the stack directory resets some Essentials, Multiverse, ClearLaggEnhanced and BlueMap settings on every start, so change those there. Bedrock and console players join through Geyser/Floodgate. See the project memory note `project-minecraft-cappelli-tipici` for ports and procedures.
+Paper 26.3 (itzg image), one world shared by Java and Bedrock. The main user of this skill is `nicolkrit99` (the owner), who plays on PC with the Java client, so default to Java commands and keys for them and ask about Java vs Bedrock only when the command is for another player. Only `nicolkrit99` is op; builders get the LuckPerms `builder` group, not op. `configure-plugins.sh` in the stack directory resets some Essentials, Multiverse, ClearLaggEnhanced and BlueMap settings on every start, so change those there. Bedrock and console players join through Geyser/Floodgate. See the project memory notes `project-minecraft-cappelli-tipici` and `project-minecraft-supsu` for ports and procedures.
