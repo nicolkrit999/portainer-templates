@@ -23,6 +23,41 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  atticd-db-dump:
+    image: postgres:17
+    container_name: atticd-db-dump
+    hostname: atticd-db-dump
+    restart: unless-stopped
+    user: "${PUID}:${PGID}"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/bin/bash", "-c"]
+    # Dumps daily at 01:15. Uncompressed (-Z0) so backup tools can deduplicate between days.
+    command:
+      - "dump() { if pg_dump -Fc -Z0 -f /dumps/atticd.dump.tmp && mv /dumps/atticd.dump.tmp /dumps/atticd.dump; then echo \"$$(date -Is) dump OK\"; else echo \"$$(date -Is) dump FAILED, previous dump kept\" >&2; fi; }; umask 077; [ -f /dumps/atticd.dump ] || dump; while true; do now=$$(date +%s); next=$$(date -d 'today 01:15' +%s); [ $$next -gt $$now ] || next=$$(date -d 'tomorrow 01:15' +%s); sleep $$((next - now)); dump; done"
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /dumps/atticd.dump -mmin -1560)\""]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 30m
+    volumes:
+      - ${DOCKER_CONFIG_DIR}/attic/dumps:/dumps
+    environment:
+      PGHOST: "atticd-db"
+      PGDATABASE: "atticd"
+      PGUSER: "atticd"
+      PGPASSWORD: "${ATTIC_DB_PASSWORD}"
+      TZ: "${TZ}"
+    depends_on:
+      atticd-db:
+        condition: service_healthy
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   atticd:
     image: ghcr.io/zhaofengli/attic:latest
     container_name: atticd
