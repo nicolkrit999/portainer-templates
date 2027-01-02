@@ -1,6 +1,6 @@
 ---
 name: minecraft-howto
-description: Answer "how do I do X" questions for the Cappelli Tipici Minecraft server (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate, EssentialsX, EconomyShopGUI, BlueMap, Multiverse (and Multiverse-Inventories), Citizens, LetMeDespawn, ClearLaggEnhanced) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
+description: Answer "how do I do X" questions for the user's Minecraft servers, Cappelli Tipici and its twin Supsu (Paper 26.3, Java + Bedrock/console via Geyser/Floodgate). Routes the question to the right installed plugin (WorldEdit/FAWE, VoxelSniper, GriefPrevention, GPFlags, CoreProtect, LuckPerms, PvPControl, ViaVersion, Geyser, Floodgate, EssentialsX, EconomyShopGUI, BlueMap, Multiverse (and Multiverse-Inventories), Citizens, LetMeDespawn, ClearLaggEnhanced) or to vanilla, and answers from the live guide, never from memory. Use this whenever the user asks how to build, edit, copy, undo, claim, protect, flag, roll back, grant permissions, toggle PvP, stop mob spawning, fix a Bedrock or console join problem, or run any in-game or console command on the Minecraft server, even if they never name a plugin.
 ---
 
 # minecraft-howto
@@ -56,5 +56,7 @@ Hint table, last synced with the compose on 2026-12-28. The compose file is the 
 | ClearLaggEnhanced | https://busybeedev.net/docs/clearlaggenhanced/intro | manual entity clearing only (`/lagg clear`); no timer or limits |
 
 ## Server facts
+
+There are two servers with the same plugins and settings: `minecraft-server-cappelli-tipici/` and `minecraft-server-supsu/`. Ask which one when a command or inspection touches a live server (containers, data, players and builders differ).
 
 Paper 26.3 (itzg image), one world shared by Java and Bedrock. The main user of this skill is `nicolkrit99` (the owner), who plays on PC with the Java client, so default to Java commands and keys for them and ask about Java vs Bedrock only when the command is for another player. Only `nicolkrit99` is op; builders get the LuckPerms `builder` group, not op. `configure-plugins.sh` in the stack directory resets some Essentials, Multiverse, ClearLaggEnhanced and BlueMap settings on every start, so change those there. Bedrock and console players join through Geyser/Floodgate. See the project memory note `project-minecraft-cappelli-tipici` for ports and procedures.

@@ -1,9 +1,11 @@
 ---
 name: minecraft-plugins
-description: Find, evaluate, add, update and remove plugins on the Cappelli Tipici Minecraft server (Paper, Java + Bedrock/console via Geyser/Floodgate), from research through deploy and verification. Use this whenever the user wants a new feature or behaviour on the Minecraft server ("I want players to...", "is there a plugin for..."), names or links a plugin to consider, asks to update, bump, replace, disable or remove a plugin, or asks whether plugins are ready for a new Minecraft version, even if they never say the word "plugin". For how to use an already installed plugin, use minecraft-howto instead.
+description: Find, evaluate, add, update and remove plugins on the user's Minecraft servers, Cappelli Tipici and its twin Supsu (Paper, Java + Bedrock/console via Geyser/Floodgate), from research through deploy and verification. Use this whenever the user wants a new feature or behaviour on the Minecraft server ("I want players to...", "is there a plugin for..."), names or links a plugin to consider, asks to update, bump, replace, disable or remove a plugin, or asks whether plugins are ready for a new Minecraft version, even if they never say the word "plugin". For how to use an already installed plugin, use minecraft-howto instead.
 ---
 
 # minecraft-plugins
+
+**Two twin servers.** `minecraft-server-cappelli-tipici/` and `minecraft-server-supsu/` run the same plugins and settings. Apply every change (compose, `configure-plugins.sh`, `players-page/`, env examples, backup, deploy, verification) to both, unless the user says only one. The names below are Cappelli's.
 
 Manage the plugins of `minecraft-server-cappelli-tipici`. The compose file in that directory is the source of truth for what is installed.
 

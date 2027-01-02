@@ -1,0 +1,310 @@
+services:
+  minecraft-init-supsu:
+    image: alpine:3.24
+    container_name: minecraft-init-supsu
+    user: root
+    restart: "no"
+    # One-shot: creates the host directories and hands them to the container user. Bind sources that Docker
+    # auto-creates start as root-owned, so ownership and mode are set here (not recursive).
+    # Needs no network, so it stays off the backend network.
+    network_mode: none
+    environment:
+      MC_DISCORD_WEBHOOK: "${MC_DISCORD_WEBHOOK:-}"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft-server-supsu:/fix/config"
+      - "${VOLUME_DATA}/minecraft-server-supsu:/fix/data"
+    # The broadcaster image runs as fixed uid/gid 1001, so the literal here is intentional. On this NAS the chown clears the dir mode, so the chmod is intentional.
+    # The broadcaster reads its Discord alert (Discord needs the /slack suffix) and friend expiry only from config.yml, so they are patched here.
+    # The file is absent on the very first start: the patch applies from the next redeploy.
+    command: ["sh", "-c", "set -e; mkdir -p /fix/config/data /fix/config/data/world /fix/config/data/world/players /fix/config/data/world/players/data /fix/config/data/world/players/stats /fix/config/data/logs /fix/data/backups /fix/config/mcxboxbroadcast /fix/config/mcxboxbroadcast/logs /fix/config/players-page-data; chown ${PUID}:${PGID} /fix/config/data /fix/config/data/world /fix/config/data/world/players /fix/config/data/world/players/data /fix/config/data/world/players/stats /fix/config/data/logs /fix/data/backups /fix/config/players-page-data; chmod 0775 /fix/config/data /fix/config/data/world /fix/config/data/world/players /fix/config/data/world/players/data /fix/config/data/world/players/stats /fix/config/data/logs /fix/data/backups; chmod 0770 /fix/config/players-page-data; chown 1001:1001 /fix/config/mcxboxbroadcast; chmod 0770 /fix/config/mcxboxbroadcast; chown 1001:1001 /fix/config/mcxboxbroadcast/logs; chmod 0755 /fix/config/mcxboxbroadcast/logs; cfg=/fix/config/mcxboxbroadcast/config.yml; if [ -f $$cfg ]; then enabled=false; url=; msg=; if [ -n \"$$MC_DISCORD_WEBHOOK\" ]; then enabled=true; url=\"$$MC_DISCORD_WEBHOOK/slack\"; msg='\"@here **[Supsu]**\\nMinecraft console relay is NOT working: Switch and other consoles cannot join.\\nMost likely Microsoft flagged the alt account as a bot. Log in manually with the alt account (solve the captcha if asked):\\n%s\\nCode: %s\\nThe code expires after about 5 minutes, then a new message is sent.\\nIf signing in does not fix it, check the mcxboxbroadcast logs and the alt account.\"'; fi; sed -i \"/^notifications:/,/^debug-mode:/{s|^\\(  enabled:\\).*|\\1 $$enabled|;s|^\\(  webhook-url:\\).*|\\1 '$$url'|}\" $$cfg; MSG=\"$$msg\" awk 'BEGIN{f=-1;e=-1;m=ENVIRON[\"MSG\"]} skip && (/^    / || /^ *$/){next} {skip=0; match($$0,/^ */); n=RLENGTH} /^[^ #]/{top=$$0} /^ *[^ #]/{if(n<=e)e=-1; if(n<=f)f=-1} /^ *friend-sync:/{f=n} f>=0 && n>f && /^ *expiry:/{e=n} e>=0 && n>e && /^ *enabled:/{sub(/enabled:.*/,\"enabled: false\")} m!=\"\" && top~/^notifications:/ && /^  session-expired-message:/{print \"  session-expired-message: \" m; skip=1; next} {print}' $$cfg > /tmp/cfg; cat /tmp/cfg > $$cfg; chown 1001:1001 $$cfg; fi; echo done"]
+    labels:
+      dev.quenary.tugtainer.auto_check: "false"
+      dev.quenary.tugtainer.auto_update: "false"
+      dev.quenary.tugtainer.protected: "true"
+
+  minecraft-supsu:
+    image: itzg/minecraft-server:2026.12.0-java25
+    container_name: minecraft-supsu
+    restart: unless-stopped
+    depends_on:
+      minecraft-init-supsu:
+        condition: service_completed_successfully
+    # configure-plugins.sh sets the plugin settings on every start; it never blocks the start.
+    # Maintenance switch: only MC_MAINTENANCE_PLAYERS can join. Operators bypass the whitelist, so ops.json is
+    # deleted and only the MC_OPS names also in that list are re-opped; a normal start restores MC_OPS.
+    entrypoint: ["sh", "-c", "refusal='Non sei nella whitelist di questo server!'; if [ \"$$MC_MAINTENANCE\" = \"true\" ]; then refusal=\"Durante la manutenzione non puoi entrare, riprova piu' tardi\"; export WHITELIST=\"$$MC_MAINTENANCE_PLAYERS\" MOTD=\"Supsu - in manutenzione, riprova piu' tardi\"; rm -f /data/ops.json || exit 1; allowed=$$(printf '%s' \"$$MC_MAINTENANCE_PLAYERS\" | tr ', \\t\\r' '\\n\\n\\n\\n'); OPS=$$(printf '%s' \"$$OPS\" | tr ', \\t\\r' '\\n\\n\\n\\n' | grep . | grep -ixF -e \"$$allowed\" | tr '\\n' ','); OPS=\"$${OPS%,}\"; if [ -z \"$$OPS\" ]; then unset OPS; fi; fi; if [ -f /data/spigot.yml ]; then sed -i \"/^messages:/,/^[^ #]/ s/^  whitelist: .*/  whitelist: $$refusal/\" /data/spigot.yml; fi; sh /scripts/configure-plugins.sh /data; exec /image/scripts/start"]
+    environment:
+      MC_MAINTENANCE: "${MC_MAINTENANCE:-false}"
+      MC_MAINTENANCE_PLAYERS: "${MC_MAINTENANCE_PLAYERS:-${MC_WL_KRIT_NICOL}}"
+      EULA: "true"
+      TYPE: "PAPER"
+      VERSION: &mc_version "26.3"
+      PAPER_BUILD: "277"
+      ONLINE_MODE: "true"
+      WHITELIST: "${MC_WL_KRIT_NICOL}"
+      ENFORCE_WHITELIST: "true"
+      # The default merges, which would keep players in whitelist.json after they leave the list.
+      EXISTING_WHITELIST_FILE: "SYNCHRONIZE"
+      ENFORCE_SECURE_PROFILE: "false"
+      OPS: "${MC_OPS}"
+      MOTD: "Supsu"
+      MAX_PLAYERS: "10"
+      PVP: "false"
+      VIEW_DISTANCE: "15"
+      SIMULATION_DISTANCE: "6"
+      MEMORY: "7G"
+      USE_AIKAR_FLAGS: "true"
+      PAUSE_WHEN_EMPTY_SECONDS: "300"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      # Declarative LuckPerms groups (builder, and the Essentials commands everyone gets): runs on every start,
+      # the group creation errors harmlessly when it exists.
+      RCON_CMDS_STARTUP: "lp creategroup builder\nlp group builder permission set minecraft.command.gamemode true\nlp group builder permission set minecraft.command.give true\nlp group builder permission set minecraft.command.tp true\nlp group builder permission set minecraft.command.teleport true\nlp group builder permission set minecraft.command.time true\nlp group builder permission set minecraft.command.weather true\nlp group builder permission set minecraft.command.gamerule true\nlp group builder permission set minecraft.command.summon true\nlp group builder permission set minecraft.command.kill true\nlp group builder permission set minecraft.command.clear true\nlp group builder permission set minecraft.command.effect true\nlp group builder permission set minecraft.command.fill true\nlp group builder permission set minecraft.command.setblock true\nlp group builder permission set minecraft.command.clone true\nlp group builder permission set minecraft.command.difficulty true\nlp group builder permission set minecraft.command.enchant true\nlp group builder permission set minecraft.command.experience true\nlp group builder permission set minecraft.command.xp true\nlp group builder permission set minecraft.command.setworldspawn true\nlp group builder permission set minecraft.command.spawnpoint true\nlp group builder permission set minecraft.command.execute true\nlp group builder permission set minecraft.command.selector true\nlp group builder permission set worldedit.* true\nlp group default permission set essentials.home true\nlp group default permission set essentials.sethome true\nlp group default permission set essentials.delhome true\nlp group default permission set essentials.spawn true\nlp group default permission set essentials.tpa true\nlp group default permission set essentials.tpacancel true\nlp group default permission set essentials.tpaccept true\nlp group default permission set essentials.tpdeny true\nlp group default permission set essentials.msg true\nlp group default permission set essentials.balance true\nlp group default permission set essentials.pay true"
+      # Geyser only publishes beta builds on Modrinth, so it needs the :beta release type.
+      # packetevents is a required library of worldeditdisplay; itzg does not download plugin dependencies automatically.
+      MODRINTH_PROJECTS: &mc_plugins "viaversion,geyser:beta,coreprotect,griefprevention,pvpcontrol,luckperms,fastasyncworldedit,fastasyncvoxelsniper,worldeditdisplay,packetevents,essentialsx,vaultunlocked,economyshopgui,bluemap,multiverse-core,multiverse-inventories,lmd,clearlaggenhanced"
+      # EssentialsXSpawn and Citizens are not Modrinth downloads, so both are pinned by URL.
+      # GPFlags is pinned by direct URL because Modrinth has no 26.3 listing (the project only lists 26.1.x); unverified on 26.3.
+      PLUGINS: "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot,https://cdn.modrinth.com/data/tRxrU8hZ/versions/x2Wx6KYz/TrashGeyserDoctor-Free-1.0.1-Modrinth.jar,https://cdn.modrinth.com/data/Z0NVSlL6/versions/hHM3enA7/GPFlags-5.13.9.jar,https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXSpawn-2.22.1.jar,https://ci.citizensnpcs.co/job/Citizens2/4287/artifact/dist/target/Citizens-2.0.45-b4287.jar"
+      UID: "${PUID}"
+      GID: "${PGID}"
+      TZ: "${TZ}"
+      # Override Geyser's config.yml so it needs no manual edit after recreating the stack.
+      GEYSER_BEDROCK_PORT: "52716"
+      GEYSER_JAVA_AUTH_TYPE: "floodgate"
+      GEYSER_GAMEPLAY_XBOX_ACHIEVEMENTS_ENABLED: "true"
+    ports:
+      - "52715:25565"
+      - "52716:52716/udp"
+      - "52716:52716/tcp"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft-server-supsu/data:/data"
+      - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-supsu/configure-plugins.sh:/scripts/configure-plugins.sh:ro"
+    networks:
+      - minecraft_supsu_backend_network
+    labels:
+      # Bump when configure-plugins.sh changes so a redeploy recreates the container.
+      config.revision: "1"
+    cpu_shares: 2048
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mc-backup-supsu:
+    image: itzg/mc-backup:2026.12.3
+    container_name: mc-backup-supsu
+    restart: unless-stopped
+    depends_on:
+      minecraft-init-supsu:
+        condition: service_completed_successfully
+      minecraft-supsu:
+        condition: service_healthy
+    environment:
+      SRC_DIR: "/data"
+      DEST_DIR: "/backups"
+      BACKUP_NAME: "world"
+      RCON_HOST: "minecraft-supsu"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      CRON_SCHEDULE: "0 4 * * *"
+      PRUNE_BACKUPS_COUNT: "14"
+      PRUNE_BACKUPS_DAYS: "14"
+      # The image defaults plus bluemap: the rendered map is large and can be rebuilt from the world.
+      EXCLUDES: "*.jar,cache,logs,*.tmp,bluemap"
+      TZ: "${TZ}"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft-server-supsu/data:/data:ro"
+      - "${VOLUME_DATA}/minecraft-server-supsu/backups:/backups"
+    networks:
+      - minecraft_supsu_backend_network
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mcxboxbroadcast-supsu:
+    # First start: follow the device-code login in the logs with a dedicated ALT Microsoft account.
+    image: ghcr.io/mcxboxbroadcast/standalone:latest
+    container_name: mcxboxbroadcast-supsu
+    restart: unless-stopped
+    depends_on:
+      minecraft-init-supsu:
+        condition: service_completed_successfully
+    stdin_open: true
+    tty: true
+    environment:
+      TZ: "${TZ}"
+      JAVA_TOOL_OPTIONS: "-Dmcxboxbroadcast.remote.address=${MC_PUBLIC_HOST} -Dmcxboxbroadcast.remote.port=52716"
+    volumes:
+      - "${VOLUME_CONFIG}/minecraft-server-supsu/mcxboxbroadcast:/opt/app/config"
+    networks:
+      - minecraft_supsu_backend_network
+    labels:
+      # Bump when the config.yml patch or MC_DISCORD_WEBHOOK changes so a redeploy recreates the container and it rereads the file.
+      config.revision: "2"
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mc-players-supsu:
+    image: python:3.13-slim
+    container_name: mc-players-supsu
+    restart: unless-stopped
+    depends_on:
+      minecraft-init-supsu:
+        condition: service_completed_successfully
+    user: "${PUID}:${PGID}"
+    read_only: true
+    # Python as PID 1 ignores SIGTERM without an init process.
+    init: true
+    command: ["python", "-B", "/app/app.py"]
+    environment:
+      TZ: "${TZ}"
+      MC_WL_KRIT_NICOL: "${MC_WL_KRIT_NICOL}"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      MC_PUBLIC_HOST: "${MC_PUBLIC_HOST}"
+      MC_CONSOLE_FRIEND: "${MC_CONSOLE_FRIEND}"
+      MC_DISCORD_WEBHOOK: "${MC_DISCORD_WEBHOOK:-}"
+      MC_MAINTENANCE: "${MC_MAINTENANCE:-false}"
+      MC_SERVER_NAME: "Supsu"
+      MC_VERSION: *mc_version
+      MC_PLUGINS: *mc_plugins
+      # Plugins installed by URL that also need to support a new version before the upgrade alert fires.
+      MC_EXTRA_PLUGINS: "gpflags,citizens"
+      MC_MAP_HOST: "${MC_MAP_SUBDOMAIN}.${DOMAIN}"
+    volumes:
+      - "${VOLUME_CONFIG}/portainer/compose/${PORTAINER_STACK_ID:?set PORTAINER_STACK_ID}/minecraft-server-supsu/players-page:/app:ro"
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-supsu/data/world/players/data"
+        target: /players
+        read_only: true
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-supsu/data/world/players/stats"
+        target: /stats
+        read_only: true
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-supsu/data/logs"
+        target: /logs
+        read_only: true
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+      - type: bind
+        source: "${VOLUME_DATA}/minecraft-server-supsu/backups"
+        target: /backups
+        read_only: true
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-supsu/players-page-data"
+        target: /history
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+      - type: bind
+        source: "${VOLUME_CONFIG}/minecraft-server-supsu/mcxboxbroadcast/logs"
+        target: /relay-logs
+        read_only: true
+        # Must be auto-created: Docker checks bind sources before the init container has run.
+        bind:
+          create_host_path: true
+    networks:
+      - minecraft_supsu_backend_network
+      - traefik_proxy_network
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=10)"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 10s
+    labels:
+      # Bump when app.py or notify.py changes so a redeploy recreates the container.
+      app.revision: "9"
+      traefik.enable: "true"
+      # Admin page: tailnet only, on purpose no private (LAN) router.
+      traefik.http.routers.mc-supsu-tailnet.rule: "Host(`${MC_PLAYERS_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-supsu-tailnet.entrypoints: "${TRAEFIK_ENTRYPOINT_7}"
+      traefik.http.routers.mc-supsu-tailnet.tls: "true"
+      traefik.http.routers.mc-supsu-tailnet.service: "mc-supsu"
+      traefik.http.routers.mc-supsu-tailnet.middlewares: "hsts-headers@docker,tailnet-admin-only@docker"
+      traefik.http.services.mc-supsu.loadbalancer.server.port: "8080"
+      traefik.docker.network: "traefik-proxy"
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Carries only BlueMap's web port to the two proxies, so the game server (and its RCON) joins neither of
+  # their networks. LAN and tailnet need no password; traefik-public asks for one.
+  mc-map-supsu:
+    image: alpine/socat:1.8.1.3
+    container_name: mc-map-supsu
+    restart: unless-stopped
+    depends_on:
+      minecraft-supsu:
+        condition: service_started
+    user: "65534:65534"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    command: ["TCP-LISTEN:8100,fork,reuseaddr", "TCP:minecraft-supsu:8100"]
+    environment:
+      TZ: "${TZ}"
+    networks:
+      - minecraft_supsu_backend_network
+      - traefik_proxy_network
+      - public_mc_supsu_map_network
+    healthcheck:
+      test: ["CMD-SHELL", "netstat -ltn | grep -q ':8100 '"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.mc-supsu-map-private.rule: "Host(`${MC_MAP_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-supsu-map-private.entrypoints: "${TRAEFIK_ENTRYPOINT_3}"
+      traefik.http.routers.mc-supsu-map-private.tls: "true"
+      traefik.http.routers.mc-supsu-map-private.service: "mc-supsu-map"
+      traefik.http.routers.mc-supsu-map-private.middlewares: "hsts-headers@docker"
+      traefik.http.routers.mc-supsu-map-tailnet.rule: "Host(`${MC_MAP_SUBDOMAIN}.${DOMAIN}`)"
+      traefik.http.routers.mc-supsu-map-tailnet.entrypoints: "${TRAEFIK_ENTRYPOINT_7}"
+      traefik.http.routers.mc-supsu-map-tailnet.tls: "true"
+      traefik.http.routers.mc-supsu-map-tailnet.service: "mc-supsu-map"
+      traefik.http.routers.mc-supsu-map-tailnet.middlewares: "hsts-headers@docker,tailnet-admin-only@docker"
+      traefik.http.services.mc-supsu-map.loadbalancer.server.port: "8100"
+      traefik.docker.network: "traefik-proxy"
+    cpu_shares: 512
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Created by the traefik-public stack, which must be deployed first.
+  public_mc_supsu_map_network:
+    name: public-mc-supsu-map
+    external: true
+  traefik_proxy_network:
+    name: traefik-proxy
+    external: true
+  minecraft_supsu_backend_network:
+    name: minecraft-supsu-backend
+    ipam:
+      config:
+        - subnet: "${MINECRAFT_BACKEND_SUBNET:-172.16.110.16/28}"
+          gateway: "${MINECRAFT_BACKEND_GATEWAY:-172.16.110.17}"
+          ip_range: "${MINECRAFT_BACKEND_IP_RANGE:-172.16.110.24/29}"

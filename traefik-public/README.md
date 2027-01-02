@@ -33,7 +33,8 @@ The container joins the existing macvlan network `traefik-private-forwarder_trae
   | `LINKWARDEN_SUBDOMAIN` | `http://linkwarden:3000` (app-framing header profile) |
   | `ACTUAL_BUDGET_SUBDOMAIN` | `http://ActualBudget:5006` (the Actual server; its own COOP/COEP headers pass through) |
   | `BYTESTASH_SUBDOMAIN` | `http://bytestash:5000` (public snippets only: two routers accept `GET`/`HEAD` for an explicit path allowlist, everything else answers 404; see [Public snippets only](#bytestash-public-snippets-only)) |
-  | `MC_MAP_SUBDOMAIN` | `http://mc-map-cappelli-tipici:8100` (Minecraft BlueMap through a TCP forwarder; [basic-auth password](#minecraft-map-password)) |
+  | `MC_MAP_CAPPELLI_SUBDOMAIN` | `http://mc-map-cappelli-tipici:8100` (Minecraft BlueMap through a TCP forwarder; [basic-auth password](#minecraft-map-password)) |
+  | `MC_MAP_SUPSU_SUBDOMAIN` | `http://mc-map-supsu:8100` (second Minecraft map, same setup; [basic-auth password](#minecraft-map-password)) |
 
   Any other hostname gets Traefik's default 404, and `sniStrict` rejects TLS handshakes for names without a certificate. Each router sets `certResolver` explicitly: a router-level `tls` section replaces the entrypoint's TLS settings entirely.
 - **Certificates:** one per router hostname via ACME DNS-01 (resolver `cf_dns_public`, Cloudflare), EC256 keys, own `acme.json`, own token. No wildcard. These count against the same Let's Encrypt registered-domain quota (50 per week) as the core Traefik, so keep the hostname count small and keep `acme.json` backed up.
@@ -48,7 +49,7 @@ The container joins the existing macvlan network `traefik-private-forwarder_trae
   | `public-ratelimit-login` | `paperless-login`: `/api/token/`, `/api/auth/login/`, everything under `/accounts/` (login, 2FA, password reset, logout; all in `src/paperless/urls.py` of Paperless-ngx). `linkwarden-login`: `/api/v1/auth/callback...` (credentials login), `/api/v1/auth/forgot-password`, `reset-password`, `request-verification-email`, `/api/v1/session` (login for an API token) and `POST /api/v1/users` (registration) | 6 per minute, burst 10 | A mistyped login is two to three requests, so about four attempts fit in the burst, then one every 10 s. Linkwarden's `/api/v1/auth/session` and `/csrf` are not limited because the web UI polls them |
   | `public-ratelimit-budget-login` | `budget-login`: `POST /account/login` on the Actual server, matched as `(?i)^/account/login/?$` (case and trailing slash do not get around it) | 10 per minute, burst 10 | `/account/login` is also the OIDC start for the web UI and the Actuali iOS app, so it cannot be blocked, and Traefik cannot tell a password login from an OIDC start (same path and method, only the JSON body differs). A normal login is one or two calls, so the cap never touches it; the app's own limit is 5 failures per 15 minutes per address, this is a front cap. Everything else on the host is not limited |
   | `public-bytestash-api-ratelimit` | `bytestash-api` | 10 per second, burst 30 | A page view makes about three API calls |
-  | `public-mc-map-ratelimit` | `mc-map` | 100 per second, burst 500 | A map view loads a few hundred tiles; the limit sits before the password check, so it also caps password guessing |
+  | `public-mc-map-ratelimit` | `mc-map`, `mc-supsu-map` | 100 per second, burst 500 | A map view loads a few hundred tiles; the limit sits before the password check, so it also caps password guessing |
 
   Checked with `traefik:v3.7.17` and stand-in backends: 20 rapid `POST /api/token/` gave 10 routed and 10 `429`; the same burst against Linkwarden's credentials callback gave 10 and 10; 20 `POST /api/v1/users` all `429` after that router's bucket was used; `/api/documents/`, `post_document`, Linkwarden's `/api/v1/users` GET, `/api/v1/auth/session` (60 requests) and `/api/v1/links` were never limited; the Actual login router limited after 10. The numbers are not load-tested against the real apps; adjust them if the access log shows legitimate 429s.
 - **Client-supplied identity headers:** every router lists `public-strip-client-headers` before its secure-headers middleware. It deletes (an empty `customRequestHeaders` value removes the header) the client-IP headers `CF-Connecting-IP`, `CF-Connecting-IPv6`, `True-Client-IP`, `X-Client-IP`, `X-Cluster-Client-IP` and `Forwarded`, and the proxy-authentication identity headers `Remote-User`, `Remote-Email`, `Remote-Name`, `Remote-Groups`, `X-Forwarded-User`, `X-Forwarded-Email`, `X-Webauth-User`, `X-Webauth-Email` and `X-Webauth-Fullname`. This path never sets any of them, so nothing legitimate is lost, and a backend with a trusted-proxy or header-authentication feature cannot be fed a forged value. `X-Forwarded-For`, `X-Real-Ip` and `X-Forwarded-Proto/Host/Port/Server` need no stripping: with no `forwardedHeaders.trustedIPs` configured, Traefik replaces them with values derived from the TCP peer (and drops `X-Forwarded-Prefix` and `X-Forwarded-Uri`), so `X-Real-IP` is deliberately not in the list (deleting it would remove the genuine value Traefik sets). Checked against `traefik:v3.7.17` with spoofed values for every header named here.
@@ -81,6 +82,7 @@ The container joins the existing macvlan network `traefik-private-forwarder_trae
 | `public-budget` (same) | Actual server's backend network. Default subnet `172.16.93.0/28`. |
 | `public-bytestash` (same) | ByteStash's backend network. Default subnet `172.16.92.0/28`. |
 | `public-mc-map` (same) | The network of the Minecraft map forwarder (never the game server itself). Default subnet `172.16.111.0/28`. |
+| `public-mc-supsu-map` (same) | The network of the second Minecraft map forwarder. Default subnet `172.16.111.16/28`. |
 
 `172.16.94.0/28` (formerly `public-budget-api`) and `172.16.95.0/28` (formerly `public-budget-tap`) are released; ActualAPI, actualtap and actual-ical are private-only (owner decisions 2026-11-03). `172.16.96.0/28` (actual-ical) stays reserved and unused.
 
@@ -105,6 +107,7 @@ Each backend's own stack declares its network as `external: true`. A `/28` holds
 | `public-budget` | `172.16.93.0/28` | `172.16.93.1` | `172.16.93.2` | `.8` to `.14` (`172.16.93.8/29`) |
 | `public-bytestash` | `172.16.92.0/28` | `172.16.92.1` | `172.16.92.2` | `.8` to `.14` (`172.16.92.8/29`) |
 | `public-mc-map` | `172.16.111.0/28` | `172.16.111.1` | `172.16.111.2` | `.8` to `.14` (`172.16.111.8/29`) |
+| `public-mc-supsu-map` | `172.16.111.16/28` | `172.16.111.17` | `172.16.111.18` | `.24` to `.30` (`172.16.111.24/29`) |
 
 `public-apps` and `public-pocket-id` keep Docker-assigned proxy addresses.
 
@@ -162,9 +165,12 @@ All are required except `TZ` and the optional `PUBLIC_*_SUBNET`, `PUBLIC_*_GATEW
 | `LINKWARDEN_SUBDOMAIN` | Hostname segment of the Linkwarden router; same value as the linkwarden stack, and the host of its `NEXTAUTH_URL`. |
 | `ACTUAL_BUDGET_SUBDOMAIN` | Hostname segment of the Actual server router; same value as the actual-budget server stack (`budget` on this instance). |
 | `BYTESTASH_SUBDOMAIN` | Hostname segment of the two ByteStash routers; same value as the bytestash stack (`bytestash` on this instance). |
-| `MC_MAP_SUBDOMAIN` | Hostname segment of the Minecraft map router; same value as the minecraft-server-cappelli-tipici stack (`mc-cappelli-mappa` on this instance). |
-| `MC_MAP_BASIC_AUTH_B64` | Base64 (single line) of one htpasswd line `user:<bcrypt hash>` for the map (see [Minecraft map password](#minecraft-map-password)). |
+| `MC_MAP_CAPPELLI_SUBDOMAIN` | Hostname segment of the Minecraft map router; same value as `MC_MAP_SUBDOMAIN` in the minecraft-server-cappelli-tipici stack (`mc-cappelli-mappa` on this instance). |
+| `MC_MAP_CAPPELLI_BASIC_AUTH_B64` | Base64 (single line) of one htpasswd line `user:<bcrypt hash>` for the map (see [Minecraft map password](#minecraft-map-password)). |
 | `PUBLIC_MC_MAP_SUBNET`, `PUBLIC_MC_MAP_GATEWAY`, `PUBLIC_MC_MAP_IP_RANGE`, `PUBLIC_MC_MAP_PROXY_IP` | Optional. Same meaning as the other `PUBLIC_*` variables, for `public-mc-map` (defaults `172.16.111.0/28`, `.1`, `.8/29`, `.2`). |
+| `MC_MAP_SUPSU_SUBDOMAIN` | Hostname segment of the second Minecraft map router; same value as `MC_MAP_SUBDOMAIN` in the minecraft-server-supsu stack (`mc-supsu-mappa` on this instance). |
+| `MC_MAP_SUPSU_BASIC_AUTH_B64` | Same format as `MC_MAP_CAPPELLI_BASIC_AUTH_B64`, for the second map (user `supsu`). |
+| `PUBLIC_MC_SUPSU_MAP_SUBNET`, `PUBLIC_MC_SUPSU_MAP_GATEWAY`, `PUBLIC_MC_SUPSU_MAP_IP_RANGE`, `PUBLIC_MC_SUPSU_MAP_PROXY_IP` | Optional. Same meaning, for `public-mc-supsu-map` (defaults `172.16.111.16/28`, `.17`, `.24/29`, `.18`). |
 | `PUBLIC_POCKET_ID_SUBNET` | Optional. Subnet of the `public-pocket-id` network (default `172.16.77.0/28`). Outside Docker's default address pools, the LAN/VLANs and the tailnet. |
 | `PUBLIC_JELLYFIN_SUBNET`, `PUBLIC_NAVIDROME_SUBNET`, `PUBLIC_GOKAPI_SUBNET`, `PUBLIC_GITEA_SUBNET`, `PUBLIC_PRIVATEBIN_SUBNET`, `PUBLIC_MEALIE_SUBNET`, `PUBLIC_HOMEBOX_SUBNET`, `PUBLIC_KAVITA_SUBNET`, `PUBLIC_OPENCLOUD_SUBNET`, `PUBLIC_HI_EVENTS_SUBNET`, `PUBLIC_EASY_APPOINTMENTS_SUBNET`, `PUBLIC_TREK_SUBNET`, `PUBLIC_PAPERLESS_SUBNET`, `PUBLIC_LINKWARDEN_SUBNET`, `PUBLIC_BUDGET_SUBNET`, `PUBLIC_BYTESTASH_SUBNET` | Optional. Subnets of the matching backend networks (defaults `172.16.78.0/28` to `172.16.91.0/28`, then `172.16.93.0/28` and `172.16.95.0/28` (`172.16.94.0/28` is unused), then `172.16.92.0/28` for ByteStash, in the order of the names). Same placement rules as above; each must be unique among all Docker networks on the host. A subnet can only be changed while no container is attached to the network. |
 | `PUBLIC_MEALIE_GATEWAY`, `PUBLIC_HOMEBOX_GATEWAY`, `PUBLIC_KAVITA_GATEWAY`, `PUBLIC_OPENCLOUD_GATEWAY`, `PUBLIC_HI_EVENTS_GATEWAY`, `PUBLIC_EASY_APPOINTMENTS_GATEWAY`, `PUBLIC_TREK_GATEWAY`, `PUBLIC_PAPERLESS_GATEWAY`, `PUBLIC_LINKWARDEN_GATEWAY`, `PUBLIC_BUDGET_GATEWAY`, `PUBLIC_BYTESTASH_GATEWAY` | Optional. Gateway of the Batch 2 and 3 backend networks: the first address of the matching subnet (defaults `172.16.83.1` to `172.16.95.1`). |
@@ -234,7 +240,7 @@ Everything else answers Traefik's plain 404: `/`, `/login`, `/register`, all of 
 
 ## Minecraft map password
 
-The map router is the only one with a password of its own (`mc-map-auth`, basic auth; BlueMap has no login). A bcrypt hash is full of `$`, which env interpolation can mangle, so the stack takes it base64-encoded:
+The two map routers are the only ones with a password of their own (`mc-map-auth` and `mc-supsu-map-auth`, basic auth; BlueMap has no login). A bcrypt hash is full of `$`, which env interpolation can mangle, so the stack takes it base64-encoded:
 
 ```bash
 htpasswd -nbBC 5 cappelli 'your-password' | head -1 | base64 -w0
@@ -242,7 +248,9 @@ htpasswd -nbBC 5 cappelli 'your-password' | head -1 | base64 -w0
 
 `traefik-public-init` decodes it into `dynamic/mc-map-auth.yml` and fails if the value is not one `user:bcrypt` line, which also keeps the proxy from being started: check `docker logs traefik-public-init` after changing it. Keep the bcrypt cost low (5): the hash is checked on every tile request.
 
-Deploy order: set `MC_MAP_SUBDOMAIN` and `MC_MAP_BASIC_AUTH_B64` here, deploy `traefik-public` first (it creates `public-mc-map`), then the `minecraft-server-cappelli-tipici` stack (it declares that network as external), then create the DNS-only record.
+Deploy order: set `MC_MAP_CAPPELLI_SUBDOMAIN` and `MC_MAP_CAPPELLI_BASIC_AUTH_B64` here, deploy `traefik-public` first (it creates `public-mc-map`), then the `minecraft-server-cappelli-tipici` stack (it declares that network as external), then create the DNS-only record.
+
+The second map is set up the same way: generate its value with user `supsu`, set `MC_MAP_SUPSU_SUBDOMAIN` and `MC_MAP_SUPSU_BASIC_AUTH_B64` here, deploy `traefik-public` first (it creates `public-mc-supsu-map`), then the `minecraft-server-supsu` stack, then create the DNS-only record. Its middleware file is `dynamic/mc-supsu-map-auth.yml`.
 
 ## Rollback
 
