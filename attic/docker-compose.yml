@@ -1,3 +1,31 @@
+configs:
+  # api-endpoint is intentionally unset: atticd derives it from the request's Host header.
+  atticd-server-config:
+    content: |
+      listen = "[::]:8080"
+      allowed-hosts = []
+
+      [database]
+
+      [storage]
+      type = "local"
+      path = "/var/lib/atticd/storage"
+
+      [chunking]
+      nar-size-threshold = 65536
+      min-size = 16384
+      avg-size = 65536
+      max-size = 262144
+
+      [compression]
+      type = "zstd"
+
+      [garbage-collection]
+      interval = "12 hours"
+      default-retention-period = "2 months"
+
+      [jwt]
+
 services:
   atticd-db:
     image: postgres:17
@@ -73,7 +101,12 @@ services:
       TZ: "${TZ}"
     volumes:
       - ${DOCKER_DATA_DIR}/attic/storage:/var/lib/atticd/storage
-      - ${DOCKER_CONFIG_DIR}/attic/config/server.toml:/etc/atticd/server.toml:ro
+    configs:
+      - source: atticd-server-config
+        target: /etc/atticd/server.toml
+        uid: "${PUID}"
+        gid: "${PGID}"
+        mode: 0440
     depends_on:
       atticd-db:
         condition: service_healthy
