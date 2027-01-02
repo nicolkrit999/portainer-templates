@@ -28,8 +28,8 @@ needed (both resolvers are wildcards).
 ## Service table
 
 "Routers" is what the stack's own compose file declares. "Public" means the hostname is
-also routed by `traefik-public`. 95 compose files: 80 declare Traefik routers (86
-hostnames), 15 have none. 76 are deployed: 75 Portainer stacks plus `portainer`, which
+also routed by `traefik-public`. 97 compose files: 80 declare Traefik routers (86
+hostnames), 17 have none. 78 are deployed: 77 Portainer stacks plus `portainer`, which
 runs as a standalone container; 19 are in the repo only (not deployed, their routers
 still follow the two-router rule).
 
@@ -91,7 +91,7 @@ still follow the two-router rule).
 | `macvlan-host-shim` | - | none | - | yes | host-networked helper, no router |
 | `mealie` | `ricette` | private, tailnet | yes | yes |  |
 | `minecraft-server-cappelli-tipici` | `mc-cappelli` (DNS-only, set by hand) | tailnet only (admin page); private, tailnet for `mc-cappelli-mappa` (map) | game ports via UniFi port forward; `mc-cappelli-mappa` (password) | yes | the game is raw TCP/UDP without Traefik (host ports below); HTTPS on `mc-cappelli` is the admin players page, tailnet only, never LAN or public; `mc-cappelli-mappa` is the BlueMap web map: no password on private and tailnet, basic auth on `traefik-public` |
-| `minecraft-server-supsu` | `mc-supsu` (DNS-only, set by hand) | tailnet only (admin page); private, tailnet for `mc-supsu-mappa` (map) | game ports via UniFi port forward; `mc-supsu-mappa` (password) | not yet | twin of `minecraft-server-cappelli-tipici`: `mc-supsu` is the admin players page (tailnet only), `mc-supsu-mappa` the BlueMap web map (basic auth on `traefik-public`) |
+| `minecraft-server-supsu` | `mc-supsu` (DNS-only, set by hand) | tailnet only (admin page); private, tailnet for `mc-supsu-mappa` (map) | game ports via UniFi port forward; `mc-supsu-mappa` (password) | yes | twin of `minecraft-server-cappelli-tipici`: `mc-supsu` is the admin players page (tailnet only), `mc-supsu-mappa` the BlueMap web map (basic auth on `traefik-public`) |
 | `mini-qr` | `miniqr` | private, tailnet | - | yes |  |
 | `moocup` | `moocup` | private, tailnet | - | no |  |
 | `n8n` | `n8n` | private, tailnet | - | yes |  |
@@ -157,7 +157,7 @@ compose lint time.
 | Service | Host port | Notes |
 |---|---|---|
 | `minecraft-server-cappelli-tipici` | 52713 -> 25565/tcp (Java), 52714/tcp+udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
-| `minecraft-server-supsu` | 52715 -> 25565/tcp (Java), 52716/tcp+udp (Geyser) | not yet deployed; public via UniFi forward to the NAS; whitelist + online mode |
+| `minecraft-server-supsu` | 52715 -> 25565/tcp (Java), 52716/tcp+udp (Geyser) | public via UniFi forward to the NAS; whitelist + online mode |
 | `gitea` | 2222 -> 22 | Git over SSH, private only (see above) |
 | `apprise-api` | 8010 | |
 | `attic` | 8081 | no clean URL; LAN-only by design |
