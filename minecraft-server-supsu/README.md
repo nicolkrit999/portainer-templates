@@ -14,7 +14,7 @@ Second Minecraft server (Paper, Java + Bedrock/console through Geyser and Floodg
 | Status page (tailnet only) | `mc-supsu.<DOMAIN>` |
 | Web map | `mc-supsu-mappa.<DOMAIN>`, public login user `supsu` |
 | Console relay | its own alt Microsoft account (`MC_CONSOLE_FRIEND` is its gamertag) |
-| Players | the owner and one builder |
+| Players | the owner and two builders |
 
 ## Joining
 
